@@ -1,7 +1,6 @@
 /* Dhikr — Common English Strings */
 
 "app.name" = "Dhikr";
-"app.tagline" = "A gentle reminder during your Mac day";
 
 /* Presets */
 "preset.morning" = "Morning";
@@ -46,16 +45,6 @@
 "menubar.countdown.hm" = "%dh %02dm";
 "menubar.countdown.m" = "%dm";
 
-/* Generic Buttons */
-"button.ok" = "OK";
-"button.cancel" = "Cancel";
-"button.close" = "Close";
-"button.quit" = "Quit Dhikr";
-"button.save" = "Save";
-"button.done" = "Done";
-"button.start" = "Start";
-"button.dismiss" = "Dismiss";
-
 /* Menu bar accessibility & status */
 "menubar.status.paused" = "Paused";
 "menubar.status.notifications_denied" = "Notifications denied";
@@ -64,7 +53,8 @@
 "error.session_already_active" = "A session is already in progress.";
 "error.no_session" = "There is no active session.";
 "error.stale_action" = "This action is no longer valid.";
-"error.persistence_failed" = "Could not save data: %@";
+"error.persistence_failed" = "Could not save data. Please try again.";
+"error.unexpected" = "An unexpected error occurred. Please try again.";
 "error.plan.no_positive_target" = "Select at least one phrase with a target above zero.";
 "error.plan.negative_target" = "Target counts must be valid non-negative numbers.";
 "error.plan.invalid_duration" = "Duration must be between 5 minutes and 24 hours.";

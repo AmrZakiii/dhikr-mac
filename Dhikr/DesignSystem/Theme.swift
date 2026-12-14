@@ -74,6 +74,12 @@ enum DS {
         dark: NSColor(dhikrHex: 0xA8CBB2)
     )
 
+    /// High-contrast semantic accent for text & inline action labels (meets WCAG AA 4.5:1 on ivory/white and dark surfaces).
+    static let accentText = adaptive(
+        light: NSColor(dhikrHex: 0x193E35),
+        dark: NSColor(dhikrHex: 0xA8CBB2)
+    )
+
     /// Primary action button fill (forest in light, sage-ivory in dark).
     static let accentFill = adaptive(
         light: NSColor(dhikrHex: 0x193E35),
@@ -125,8 +131,14 @@ enum DS {
         dark: NSColor(dhikrHex: 0xA8CBB2, alpha: 0.14)
     )
 
-    /// Semantic system warning tint.
+    /// Semantic system warning tint (icons, indicators, borders).
     static let warning = Color(nsColor: .systemOrange)
+
+    /// High-contrast semantic warning color for text (meets WCAG AA 4.5:1 on ivory/white and dark surfaces).
+    static let warningText = adaptive(
+        light: NSColor(dhikrHex: 0x9A4A00),
+        dark: NSColor(dhikrHex: 0xFFB340)
+    )
 
     /// Semantic system destructive tint.
     static let destructive = Color(nsColor: .systemRed)

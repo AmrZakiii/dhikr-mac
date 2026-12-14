@@ -12,12 +12,22 @@
 "history.stat.week" = "WEEK";
 "history.stat.30days" = "30 DAYS";
 "history.stat.lifetime" = "LIFETIME";
+"history.standalone.total" = "Manual entries (outside sessions): %@";
+
+"history.error.title" = "Could not load history";
+"history.error.readFailed" = "Could not read your history data from disk. Please try again.";
+"history.error.unsupportedSchema" = "This history file was created by a newer version of Dhikr and cannot be read here.";
+"history.error.retry" = "Retry";
 
 "history.chart.title" = "Daily recitations";
 "history.chart.today" = "Today";
 "history.chart.axis.day" = "Day";
 "history.chart.axis.count" = "Recitations";
-"history.chart.a11y.value" = "%d recitations";
+"history.chart.a11y.value.one" = "1 recitation";
+"history.chart.a11y.value.two" = "2 recitations";
+"history.chart.a11y.value.few" = "%d recitations";
+"history.chart.a11y.value.many" = "%d recitations";
+"history.chart.a11y.value.other" = "%d recitations";
 "history.chart.table.toggle" = "Show as table";
 "history.chart.table.day" = "Date";
 "history.chart.table.count" = "Recitations";
@@ -34,6 +44,7 @@
 "history.sessions.filter.byDate" = "By date";
 "history.sessions.filter.date" = "Date";
 "history.sessions.filter.clear" = "Show all";
+"history.sessions.showMore" = "Show more";
 "history.sessions.empty" = "No sessions recorded yet";
 "history.sessions.empty.filtered" = "No sessions on this date";
 "history.sessions.duration" = "Duration: %@";
@@ -45,7 +56,3 @@
 "history.state.completed" = "Completed";
 "history.state.ended" = "Ended";
 "history.state.timeExpired" = "Time ended";
-
-"history.duration.hours" = "%d h";
-"history.duration.hoursMinutes" = "%d h %d min";
-"history.duration.minutes" = "%d min";

@@ -35,7 +35,10 @@ struct SettingsView: View {
         }
         .background(DS.background)
         .onAppear {
+            #if !SNAPSHOT
             notifications.refreshAuthorization()
+            loginItem.refreshStatus()
+            #endif
         }
         .confirmationDialog(
             L10n.t("settings.data.resetDialog.title", "Settings"),
@@ -144,21 +147,41 @@ struct SettingsView: View {
                     .labelsHidden()
                     .disabled(loginItem.status == .unavailable)
                     .accessibilityLabel(L10n.t("settings.loginItem", "Settings"))
-                    .accessibilityValue(loginItemStatusText)
+                    .accessibilityHint(loginItemStatusText)
                 }
 
                 if loginItem.status == .requiresApproval {
-                    HStack(spacing: DS.Spacing.sm) {
+                    HStack(alignment: .center, spacing: DS.Spacing.sm) {
                         StatusDot(DS.warning, size: 7)
                         Text(L10n.t("settings.loginItem.requiresApproval", "Settings"))
                             .font(DS.Font.meta)
-                            .foregroundStyle(DS.secondaryText)
+                            .foregroundStyle(DS.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button(L10n.t("settings.loginItem.openSettings", "Settings")) {
                             loginItem.openLoginItemsSettings()
                         }
                         .buttonStyle(CompactSecondaryButtonStyle())
+                    }
+                }
+
+                if let loginErr = loginItem.lastError, !loginErr.isEmpty {
+                    HStack(alignment: .center, spacing: DS.Spacing.sm) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(DS.warningText)
+                            .accessibilityHidden(true)
+                        Text(L10n.t("settings.loginItem.error", "Settings"))
+                            .font(DS.Font.meta)
+                            .foregroundStyle(DS.warningText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: DS.Spacing.sm)
+                        if loginItem.status != .requiresApproval {
+                            Button(L10n.t("settings.loginItem.openSettings", "Settings")) {
+                                loginItem.openLoginItemsSettings()
+                            }
+                            .buttonStyle(CompactSecondaryButtonStyle())
+                        }
                     }
                 }
             }
@@ -209,6 +232,34 @@ struct SettingsView: View {
                     Spacer(minLength: 0)
                 }
 
+                if let testMessage = displayTestStatus {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: isTestStatusError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(isTestStatusError ? DS.warningText : DS.accentText)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text(testMessage)
+                            .font(DS.Font.meta)
+                            .foregroundStyle(isTestStatusError ? DS.warningText : DS.accentText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if let deliveryErr = notifications.lastDeliveryError, !deliveryErr.isEmpty {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(DS.warningText)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text(L10n.t("settings.notifications.deliveryError", "Settings"))
+                            .font(DS.Font.meta)
+                            .foregroundStyle(DS.warningText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
                 Text(L10n.t("settings.notifications.testFootnote", "Settings"))
                     .font(DS.Font.meta)
                     .foregroundStyle(DS.secondaryText)
@@ -236,9 +287,9 @@ struct SettingsView: View {
                     options: snoozeOptions,
                     selection: $settings.snoozeMinutes
                 ) { minutes in
-                    L10n.t("settings.snooze.minutes", "Settings", minutes)
+                    Fmt.duration(TimeInterval(minutes * 60))
                 }
-                .frame(width: 210)
+                .frame(width: 240)
                 .accessibilityLabel(L10n.t("settings.snooze", "Settings"))
             }
 
@@ -321,7 +372,7 @@ struct SettingsView: View {
                     if settings.quietStartMinutes == settings.quietEndMinutes {
                         Text(L10n.t("settings.quietHours.sameTimeNote", "Settings"))
                             .font(DS.Font.meta)
-                            .foregroundStyle(DS.warning)
+                            .foregroundStyle(DS.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -329,20 +380,14 @@ struct SettingsView: View {
 
             rowDivider
 
-            // Reminder style
+            // Reminder style (informational only)
             settingsRow(
                 title: L10n.t("settings.reminderStyle", "Settings"),
                 subtitle: L10n.t("settings.reminderStyle.footnote", "Settings")
             ) {
                 Text(L10n.t("settings.reminderStyle.native", "Settings"))
-                    .font(DS.Font.bodyMedium)
-                    .foregroundStyle(DS.pillSelectedText)
-                    .padding(.vertical, 5)
-                    .padding(.horizontal, DS.Spacing.md)
-                    .background(
-                        DS.pillSelectedFill,
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    )
+                    .font(DS.Font.body)
+                    .foregroundStyle(DS.secondaryText)
             }
         }
     }
@@ -355,25 +400,13 @@ struct SettingsView: View {
                 title: L10n.t("settings.shortcut.done", "Settings"),
                 subtitle: L10n.t("settings.shortcut.footnote", "Settings")
             ) {
-                HStack(spacing: DS.Spacing.sm) {
-                    Text(L10n.t("settings.shortcut.doneKey", "Settings"))
-                        .font(DS.Font.meta.monospacedDigit())
-                        .foregroundStyle(DS.secondaryText)
-                        .padding(.vertical, 4)
-                        .padding(.horizontal, DS.Spacing.sm)
-                        .background(
-                            DS.subtleSurface,
-                            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        )
-
-                    Toggle(
-                        L10n.t("settings.shortcut.done", "Settings"),
-                        isOn: $settings.doneShortcutEnabled
-                    )
-                    .toggleStyle(DhikrSwitchToggleStyle())
-                    .labelsHidden()
-                    .accessibilityLabel(L10n.t("settings.shortcut.done", "Settings"))
-                }
+                Toggle(
+                    L10n.t("settings.shortcut.done", "Settings"),
+                    isOn: $settings.doneShortcutEnabled
+                )
+                .toggleStyle(DhikrSwitchToggleStyle())
+                .labelsHidden()
+                .accessibilityLabel(L10n.t("settings.shortcut.done", "Settings"))
             }
         }
     }
@@ -417,7 +450,7 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                     HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-                        Text("ذِكْر")
+                        Text(L10n.t("app.name", "Common"))
                             .font(.system(size: 17, weight: .bold))
                             .foregroundStyle(DS.primaryText)
 
@@ -444,6 +477,20 @@ struct SettingsView: View {
                     .foregroundStyle(DS.secondaryText)
                     .textSelection(.enabled)
                     .environment(\.layoutDirection, .leftToRight)
+            }
+
+            rowDivider
+
+            settingsRow(
+                title: L10n.t("settings.help.title", "Settings"),
+                subtitle: L10n.t("settings.help.footnote", "Settings")
+            ) {
+                Button {
+                    env.openOnboarding()
+                } label: {
+                    Text(L10n.t("settings.help.showWelcome", "Settings"))
+                }
+                .buttonStyle(CompactSecondaryButtonStyle())
             }
 
             rowDivider
@@ -540,6 +587,21 @@ struct SettingsView: View {
         }
     }
 
+    private var displayTestStatus: String? {
+        guard let raw = notifications.testStatus, !raw.isEmpty else { return nil }
+        if let err = notifications.lastDeliveryError, !err.isEmpty, raw.contains(err) {
+            return L10n.t("settings.notifications.testFailed", "Settings")
+        }
+        return raw
+    }
+
+    private var isTestStatusError: Bool {
+        if let err = notifications.lastDeliveryError, !err.isEmpty {
+            return true
+        }
+        return notifications.authorization != .authorized && notifications.authorization != .provisional
+    }
+
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
@@ -547,8 +609,15 @@ struct SettingsView: View {
     private func performReset() {
         do {
             try env.resetAllData()
+        } catch let repoError as RepositoryError {
+            switch repoError {
+            case .unsupportedSchemaVersion:
+                resetErrorMessage = L10n.t("settings.data.resetError.schema", "Settings")
+            case .readFailed, .simulatedFailure:
+                resetErrorMessage = L10n.t("settings.data.resetError", "Settings")
+            }
         } catch {
-            resetErrorMessage = L10n.t("settings.data.resetError", "Settings", error.localizedDescription)
+            resetErrorMessage = L10n.t("settings.data.resetError", "Settings")
         }
     }
 

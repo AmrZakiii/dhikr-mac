@@ -6,6 +6,12 @@
 "main.tab.settings" = "Settings";
 "main.window.title" = "Dhikr";
 
+/* Shared Control Accessibility */
+"a11y.decrease" = "Decrease";
+"a11y.increase" = "Increase";
+"a11y.toggle.on" = "On";
+"a11y.toggle.off" = "Off";
+
 "settings.title" = "Settings";
 "settings.section.general" = "General";
 "settings.section.reminders" = "Notifications & Reminders";
@@ -30,9 +36,10 @@
 "settings.loginItem" = "Launch at login";
 "settings.loginItem.enabled" = "Enabled";
 "settings.loginItem.disabled" = "Off · opt in";
-"settings.loginItem.requiresApproval" = "Requires approval in System Settings";
+"settings.loginItem.requiresApproval" = "Requires approval in System Settings → General → Login Items.";
 "settings.loginItem.unavailable" = "Unavailable in this build";
 "settings.loginItem.openSettings" = "Open Login Items";
+"settings.loginItem.error" = "Could not update Launch at login. You can change it in System Settings → Login Items.";
 
 "settings.notifications" = "Notifications";
 "settings.notifications.authorized" = "Allowed";
@@ -42,13 +49,14 @@
 "settings.notifications.allow" = "Allow";
 "settings.notifications.openSettings" = "Open System Settings";
 "settings.notifications.sendTest" = "Send test reminder";
+"settings.notifications.testFailed" = "Could not send test reminder. Check Notification permissions in System Settings.";
+"settings.notifications.deliveryError" = "Could not schedule the last reminder notification. Check Notification settings in System Settings.";
 "settings.notifications.testFootnote" = "Test reminders are for preview only and never count toward your progress.";
 
 "settings.sound.silent" = "Silent notifications";
 "settings.sound.silentFootnote" = "Deliver reminders without sound while respecting system Focus settings.";
 
 "settings.snooze" = "Snooze duration";
-"settings.snooze.minutes" = "%d min";
 
 "settings.autoPause" = "Auto-pause on sleep or inactive session";
 "settings.autoPause.footnote" = "Automatically freezes active session time when your Mac sleeps or locks.";
@@ -63,9 +71,8 @@
 "settings.reminderStyle.native" = "Native notifications";
 "settings.reminderStyle.footnote" = "Custom floating reminders are not available in this version so system Focus and notification settings are always respected.";
 
-"settings.shortcut.done" = "Done shortcut";
-"settings.shortcut.doneKey" = "⌘↩ in the popover";
-"settings.shortcut.footnote" = "Press ⌘↩ in the menu-bar popover to confirm the pending reminder.";
+"settings.shortcut.done" = "Enable ⌘↩ for Done in the popover";
+"settings.shortcut.footnote" = "Press ⌘↩ while the menu-bar popover is open to confirm the current reminder. This shortcut is fixed and cannot be rebound.";
 
 "settings.data.reset" = "Reset history…";
 "settings.data.resetFootnote" = "Deletes all sessions and recorded counts while keeping your phrases and presets.";
@@ -73,9 +80,13 @@
 "settings.data.resetDialog.message" = "This permanently deletes all sessions and recorded recitation history. This action cannot be undone.";
 "settings.data.resetDialog.confirm" = "Reset history";
 "settings.data.resetDialog.cancel" = "Cancel";
-"settings.data.resetError" = "Could not reset data: %@";
+"settings.data.resetError" = "Could not reset history data. Please try again.";
+"settings.data.resetError.schema" = "Could not reset data because the storage file was created by a newer version of Dhikr.";
 
 "settings.about.version" = "Version %@";
 "settings.about.privacy" = "Works completely offline. No account, no cloud, and no telemetry.";
 "settings.about.dataLocation" = "Data location";
+"settings.help.title" = "Help";
+"settings.help.footnote" = "Revisit the quick overview of how Dhikr works.";
+"settings.help.showWelcome" = "Show welcome guide again";
 "settings.quit" = "Quit Dhikr";

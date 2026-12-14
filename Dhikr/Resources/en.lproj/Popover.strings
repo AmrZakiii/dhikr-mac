@@ -1,6 +1,6 @@
 /* Header */
-"header.title" = "ذِكْر";
-"header.tagline" = "Remember your Lord often";
+"header.title" = "Dhikr";
+"header.tagline" = "Remember your Lord much";
 "header.settings" = "Settings";
 
 /* Banners */
@@ -23,6 +23,7 @@
 "banner.recovery.body" = "Resume when you are ready to continue.";
 
 "banner.error.title" = "Could not save changes";
+"banner.error.actionTitle" = "Could not complete action";
 "banner.error.generic" = "An error occurred while saving your data. Please try again.";
 "banner.error.alreadyActive" = "A session is already active.";
 "banner.error.noSession" = "There is no active session.";
@@ -31,9 +32,11 @@
 
 /* Progress card */
 "progress.caption.today" = "Today's plan";
+"progress.caption.lastSession" = "Last session";
+"progress.caption.current" = "Current session";
 "progress.caption.ready" = "Ready to start";
 "progress.remaining" = "Remaining: %@";
-"progress.plannedSummary" = "%@ reminders over %@";
+"progress.plannedSummary" = "%@ over %@";
 "progress.ring.accessibility" = "%@ complete, %@ of %@";
 
 "count.dhikr.zero" = "0 recitations";
@@ -65,7 +68,6 @@
 "pending.snoozed.caption" = "Snoozed reminder";
 "pending.snoozed.until" = "Snoozed until %@";
 "pending.done" = "Done";
-"pending.snooze" = "In %@";
 "pending.skip" = "Skip";
 
 /* Idle quick configuration */
@@ -111,6 +113,7 @@
 
 /* Completed state */
 "completed.title" = "Alhamdulillah, you completed today's plan";
+"completed.title.past" = "Alhamdulillah, you completed your last session";
 "completed.summary" = "You completed %@ in this session.";
 "completed.startNew" = "Start new session";
 
@@ -127,11 +130,22 @@
 "expired.finish" = "Finish";
 
 /* Footer */
-"footer.version" = "Dhikr · v1.0";
+"footer.version" = "Dhikr · v%@";
 "footer.manual" = "Manual";
 "footer.history" = "History";
 "footer.settings" = "Settings";
+"footer.help" = "Help";
 "footer.quit" = "Quit";
+
+/* Help */
+"help.title" = "Quick help";
+"help.close" = "Close";
+"help.bullet.reminders" = "Reminders are spaced evenly across your active session — one calm notification at a time.";
+"help.bullet.actions" = "Click Done (or press ⌘↩) after reciting to log it, or Snooze to be reminded later.";
+"help.bullet.pause" = "Pause and resume anytime — paused time and Mac sleep never count against your session duration.";
+"help.bullet.privacy" = "Dhikr works completely offline with no account; all data stays locally on your Mac.";
+"help.bullet.notifications" = "If reminders don't appear, check permission in System Settings → Notifications → Dhikr.";
+"help.bullet.quit" = "Quitting pauses any active session automatically so you can resume right where you left off.";
 
 /* Manual counter */
 "manual.title" = "Manual counter";
@@ -147,11 +161,6 @@
 "manual.invalidCount" = "Enter a positive whole number.";
 "manual.noRemaining" = "This phrase has already reached its target.";
 "manual.noPhrases" = "No phrases available.";
-"manual.shortcutHint" = "Confirm reminder shortcut: ⌘↩";
-
-/* Time unit helpers */
-"unit.minutes.one" = "1 min";
-"unit.minutes.two" = "2 min";
-"unit.minutes.few" = "%@ min";
-"unit.minutes.many" = "%@ min";
-"unit.minutes.other" = "%@ min";
+"manual.shortcutHint" = "⌘↩ to log";
+"manual.decrease" = "Decrease count";
+"manual.increase" = "Increase count";

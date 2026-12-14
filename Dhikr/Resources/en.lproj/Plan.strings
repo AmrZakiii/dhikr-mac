@@ -14,16 +14,16 @@
 "preset.name.placeholder" = "e.g. Midday plan";
 "preset.save.sheetTitle" = "Save as personal preset";
 "preset.save.sheetSubtitle" = "A personal template you can reuse anytime.";
-"preset.save.button" = "Save as preset";
 "preset.save.confirm" = "Save";
 "preset.save.cancel" = "Cancel";
 "preset.save.emptyError" = "Enter a preset name first.";
 "preset.savedBanner" = "Saved preset \"%@\"";
 
 /* Phrases section */
-"phrases.section" = "Phrases & targets";
 "phrases.addCustom" = "+ Add custom phrase";
 "phrases.doneBadge" = "✓ %@ done";
+"phrases.edit" = "Edit custom phrase";
+"phrases.edit.title" = "Edit custom phrase";
 "phrases.delete" = "Delete custom phrase";
 "phrases.custom.arabicLabel" = "Arabic text (required)";
 "phrases.custom.arabicPlaceholder" = "Enter Arabic phrase";
@@ -33,6 +33,7 @@
 "phrases.custom.cancel" = "Cancel";
 "phrases.custom.quickSuggestion" = "Quick add testimony:";
 "phrases.custom.emptyError" = "Enter an Arabic phrase before adding.";
+"phrases.custom.duplicateError" = "This phrase already exists.";
 
 /* Duration */
 "duration.label" = "Session duration";
@@ -74,7 +75,7 @@
 "error.targetBelowConfirmed" = "Target cannot be lower than the already confirmed count.";
 "error.activeSessionExists" = "A session is already active. Edit or end it before starting a new one.";
 "error.notificationsDenied" = "Notifications are disabled in System Settings. Enable them before starting.";
-"error.persistence" = "Could not save changes: %@";
+"error.persistence" = "Could not save changes. Please try again.";
 
 /* Active session diff & confirmation */
 "editActive.diffTitle" = "Summary of changes";

@@ -39,7 +39,9 @@ struct DhikrSwitchToggleStyle: ToggleStyle {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityRemoveTraits(.isButton)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(L10n.t(isOn ? "a11y.toggle.on" : "a11y.toggle.off", "Settings"))
     }
 }
 

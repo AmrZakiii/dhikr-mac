@@ -53,7 +53,7 @@ private struct OnboardingContent: View {
         self.notifications = notifications
         self.loginItem = loginItem
         self._step = State(initialValue: initialStep)
-        self._loginOptIn = State(initialValue: loginItem.status == .enabled)
+        self._loginOptIn = State(initialValue: loginItem.status == .enabled || loginItem.status == .requiresApproval)
     }
 
     private var currentPlan: Plan {
@@ -119,8 +119,17 @@ private struct OnboardingContent: View {
             if draftPlan == nil {
                 draftPlan = env.defaultPlan()
             }
-            loginOptIn = (loginItem.status == .enabled)
+            loginItem.refreshStatus()
+            loginOptIn = (loginItem.status == .enabled || loginItem.status == .requiresApproval)
             notifications.refreshAuthorization()
+        }
+        .onChange(of: loginItem.status) { _, newStatus in
+            loginOptIn = (newStatus == .enabled || newStatus == .requiresApproval)
+        }
+        .onChange(of: settings.lastPlan) { _, newPlan in
+            if let newPlan {
+                draftPlan = newPlan
+            }
         }
     }
 
@@ -287,6 +296,34 @@ private struct OnboardingContent: View {
                             .buttonStyle(SecondaryButtonStyle())
                         }
                     }
+
+                    if loginItem.status == .requiresApproval {
+                        HStack(alignment: .top, spacing: DS.Spacing.xs) {
+                            Image(systemName: "info.circle.fill")
+                                .font(.system(size: 12))
+                                .foregroundStyle(DS.warning)
+                                .padding(.top, 1)
+                                .accessibilityHidden(true)
+                            Text(L10n.t("login.requiresApprovalGuidance", "Onboarding"))
+                                .font(DS.Font.meta)
+                                .foregroundStyle(DS.warning)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    if let lastError = loginItem.lastError, !lastError.isEmpty {
+                        HStack(alignment: .top, spacing: DS.Spacing.xs) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 12))
+                                .foregroundStyle(DS.destructive)
+                                .padding(.top, 1)
+                                .accessibilityHidden(true)
+                            Text(lastError)
+                                .font(DS.Font.meta)
+                                .foregroundStyle(DS.destructive)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -341,16 +378,25 @@ private struct OnboardingContent: View {
                 // Compact phrase targets list
                 DSCard(padding: 0, cornerRadius: DS.Radius.md, fill: DS.card) {
                     VStack(spacing: 0) {
-                        ForEach(Array(plan.entries.enumerated()), id: \.offset) { index, entry in
+                        ForEach(plan.entries, id: \.onboardingEntryKey) { entry in
+                            let entryKey = entry.onboardingEntryKey
+                            let isLast = entryKey == plan.entries.last?.onboardingEntryKey
+
                             HStack(spacing: DS.Spacing.sm) {
                                 Toggle(
                                     entry.phraseSnapshot,
                                     isOn: Binding<Bool>(
-                                        get: { plan.entries[index].target > 0 },
+                                        get: {
+                                            guard let idx = entryIndex(forKey: entryKey, in: currentPlan.entries) else {
+                                                return entry.target > 0
+                                            }
+                                            return currentPlan.entries[idx].target > 0
+                                        },
                                         set: { enabled in
                                             mutatePlan { p in
-                                                let fallback = SeedPhrases.all.first(where: { $0.ar == entry.phraseSnapshot })?.defaultTarget ?? 50
-                                                p.entries[index].target = enabled ? fallback : 0
+                                                guard let idx = entryIndex(forKey: entryKey, in: p.entries) else { return }
+                                                let fallback = SeedPhrases.all.first(where: { $0.ar == p.entries[idx].phraseSnapshot })?.defaultTarget ?? 50
+                                                p.entries[idx].target = enabled ? fallback : 0
                                             }
                                         }
                                     )
@@ -368,10 +414,16 @@ private struct OnboardingContent: View {
 
                                 CountStepper(
                                     value: Binding<Int>(
-                                        get: { plan.entries[index].target },
+                                        get: {
+                                            guard let idx = entryIndex(forKey: entryKey, in: currentPlan.entries) else {
+                                                return entry.target
+                                            }
+                                            return currentPlan.entries[idx].target
+                                        },
                                         set: { val in
                                             mutatePlan { p in
-                                                p.entries[index].target = max(0, min(PlanMath.maxTargetCount, val))
+                                                guard let idx = entryIndex(forKey: entryKey, in: p.entries) else { return }
+                                                p.entries[idx].target = max(0, min(PlanMath.maxTargetCount, val))
                                             }
                                         }
                                     ),
@@ -382,7 +434,7 @@ private struct OnboardingContent: View {
                             .padding(.horizontal, DS.Spacing.md)
                             .padding(.vertical, DS.Spacing.sm)
 
-                            if index < plan.entries.count - 1 {
+                            if !isLast {
                                 Rectangle()
                                     .fill(DS.dividerColor(for: contrast))
                                     .frame(height: 1)
@@ -456,6 +508,19 @@ private struct OnboardingContent: View {
                                 ),
                                 label: { UIFormat.modeTitle($0) }
                             )
+                        }
+
+                        HStack {
+                            Spacer()
+                            Button {
+                                env.rememberLastPlan(currentPlan)
+                                env.openMain(.plan)
+                            } label: {
+                                Text(L10n.t("plan.moreOptions", "Onboarding"))
+                                    .font(DS.Font.meta)
+                                    .foregroundStyle(DS.accent)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -696,6 +761,10 @@ private struct OnboardingContent: View {
 
     // MARK: - Helpers
 
+    private func entryIndex(forKey key: String, in entries: [PlanEntry]) -> Int? {
+        entries.firstIndex { $0.onboardingEntryKey == key }
+    }
+
     private func mutatePlan(_ transform: (inout Plan) -> Void) {
         var updated = currentPlan
         transform(&updated)
@@ -740,7 +809,13 @@ private struct OnboardingContent: View {
         } catch let err as CoordinatorError {
             finishError = UIFormat.coordinatorErrorMessage(err)
         } catch {
-            finishError = error.localizedDescription
+            finishError = L10n.t("banner.error.generic", "Popover")
         }
+    }
+}
+
+private extension PlanEntry {
+    var onboardingEntryKey: String {
+        phraseId?.uuidString ?? phraseSnapshot
     }
 }

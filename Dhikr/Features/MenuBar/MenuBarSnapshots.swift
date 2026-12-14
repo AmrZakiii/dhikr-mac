@@ -122,7 +122,7 @@ private func makePendingPopoverEnv(lang: AppLanguage) -> AppEnvironment {
     }
 
     // 8. Manual Counter — Active session mode
-    SnapshotRegistry.add("manual-counter", size: CGSize(width: 360, height: 240), setup: { env in
+    SnapshotRegistry.add("manual-counter", size: CGSize(width: 360, height: 260), setup: { env in
         env.notifications.authorization = .authorized
         try? env.coordinator.start(plan: env.defaultPlan(), allowFrequent: false)
     }) { _ in
@@ -131,6 +131,13 @@ private func makePendingPopoverEnv(lang: AppLanguage) -> AppEnvironment {
                 .padding(DS.Spacing.lg)
                 .background(DS.background)
         )
+    }
+
+    // 8b. Popover — Help section expanded
+    SnapshotRegistry.add("popover-help", size: CGSize(width: 360, height: 640), setup: { env in
+        env.notifications.authorization = .authorized
+    }) { _ in
+        AnyView(PopoverRootView(initialShowHelp: true))
     }
 
     // 9. Onboarding — Step 1 Welcome

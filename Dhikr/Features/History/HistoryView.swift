@@ -18,6 +18,11 @@ private struct DailyBarPoint: Identifiable {
     var id: Date { day }
 }
 
+private enum HistoryLoadResult {
+    case loaded(events: [CompletionEvent], sessions: [EngineState])
+    case failed(String)
+}
+
 struct HistoryView: View {
     @EnvironmentObject private var env: AppEnvironment
     @Environment(\.colorSchemeContrast) private var contrast
@@ -31,6 +36,11 @@ struct HistoryView: View {
     @State private var showChartTable: Bool = false
     @State private var filterByDate: Bool = false
     @State private var filterDate: Date = Date()
+    @State private var visibleSessionLimit: Int = 50
+    @State private var reloadToken: Int = 0
+
+    private static let maxLoadedSessions = 1000
+    private static let sessionPageSize = 50
 
     init(
         coordinator: SessionCoordinator,
@@ -51,35 +61,54 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        // Observe reactive dependencies so stats refresh automatically on session/standalone/language changes.
+        // Observe reactive dependencies so stats refresh automatically on session/standalone/language/retry changes.
         let _ = settings.language
         let _ = coordinator.state
         let _ = coordinator.standaloneEventsVersion
+        let _ = reloadToken
 
-        let allEvents = (try? env.repository.allEvents()) ?? []
-        let sessions = (try? env.repository.sessionHistory(limit: 50)) ?? []
-        let stats = HistoryStats.compute(events: allEvents, now: effectiveNow, calendar: calendar)
-        let dailyRaw = HistoryStats.dailyTotals(
-            events: allEvents,
-            calendar: calendar,
-            days: selectedRange.days,
-            now: effectiveNow
-        )
-        let rangeTotal = dailyRaw.reduce(0) { $0 + $1.total }
-        let chartPoints = makeChartPoints(from: dailyRaw)
-        let targetSession = coordinator.state ?? sessions.first
-        let filteredSessions = filterSessions(sessions)
+        let loadResult = loadHistoryData()
 
         MainWindowScrollContainer {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 headerRow
-                statTilesRow(stats: stats, rangeTotal: rangeTotal)
-                dailyChartCard(points: chartPoints, hasAnyEvents: !allEvents.isEmpty)
-                todayByPhraseCard(sessionState: targetSession)
-                previousSessionsCard(
-                    sessions: filteredSessions,
-                    totalSessionsCount: sessions.count
-                )
+
+                switch loadResult {
+                case .failed(let message):
+                    errorStateCard(message: message)
+
+                case .loaded(let allEvents, let sessions):
+                    let stats = HistoryStats.compute(events: allEvents, now: effectiveNow, calendar: calendar)
+                    let dailyRaw = HistoryStats.dailyTotals(
+                        events: allEvents,
+                        calendar: calendar,
+                        days: selectedRange.days,
+                        now: effectiveNow
+                    )
+                    let rangeTotal = dailyRaw.reduce(0) { $0 + $1.total }
+                    let standaloneTotal = allEvents
+                        .filter { $0.sessionId == nil }
+                        .reduce(0) { $0 + $1.count }
+                    let chartPoints = makeChartPoints(from: dailyRaw)
+                    let targetSession = coordinator.state ?? sessions.first
+                    let filteredSessions = filterSessions(sessions)
+                    let visibleSessions = Array(filteredSessions.prefix(visibleSessionLimit))
+                    let hasMoreSessions = filteredSessions.count > visibleSessions.count
+
+                    statTilesRow(stats: stats, rangeTotal: rangeTotal)
+
+                    if standaloneTotal > 0 {
+                        standaloneSummaryLine(total: standaloneTotal)
+                    }
+
+                    dailyChartCard(points: chartPoints, hasAnyEvents: !allEvents.isEmpty)
+                    todayByPhraseCard(sessionState: targetSession)
+                    previousSessionsCard(
+                        sessions: visibleSessions,
+                        totalSessionsCount: sessions.count,
+                        hasMore: hasMoreSessions
+                    )
+                }
             }
             .padding(.horizontal, DS.Spacing.xl)
             .padding(.vertical, DS.Spacing.md)
@@ -90,6 +119,12 @@ struct HistoryView: View {
             if let referenceDate {
                 filterDate = referenceDate
             }
+        }
+        .onChange(of: filterByDate) { _, _ in
+            visibleSessionLimit = Self.sessionPageSize
+        }
+        .onChange(of: filterDate) { _, _ in
+            visibleSessionLimit = Self.sessionPageSize
         }
     }
 
@@ -148,6 +183,54 @@ struct HistoryView: View {
         }
     }
 
+    private func standaloneSummaryLine(total: Int) -> some View {
+        HStack(spacing: DS.Spacing.xs) {
+            Image(systemName: "hand.tap")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(DS.secondaryText)
+                .accessibilityHidden(true)
+
+            Text(L10n.t("history.standalone.total", "History", Self.formatCount(total)))
+                .font(DS.Font.meta.monospacedDigit())
+                .foregroundStyle(DS.secondaryText)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, DS.Spacing.xs)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func errorStateCard(message: String) -> some View {
+        DSCard(padding: DS.Spacing.xl) {
+            VStack(spacing: DS.Spacing.md) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(DS.warningText)
+                    .accessibilityHidden(true)
+
+                VStack(spacing: DS.Spacing.xs) {
+                    Text(L10n.t("history.error.title", "History"))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(DS.primaryText)
+                        .multilineTextAlignment(.center)
+
+                    Text(message)
+                        .font(DS.Font.meta)
+                        .foregroundStyle(DS.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Button(L10n.t("history.error.retry", "History")) {
+                    reloadToken += 1
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, DS.Spacing.md)
+        }
+    }
+
     // MARK: - Daily Chart
 
     private func dailyChartCard(points: [DailyBarPoint], hasAnyEvents: Bool) -> some View {
@@ -191,12 +274,12 @@ struct HistoryView: View {
                                     Spacer()
                                     Text(Self.formatCount(point.total))
                                         .font(DS.Font.counter(13, weight: .semibold))
-                                        .foregroundStyle(point.isToday ? DS.accent : DS.primaryText)
+                                        .foregroundStyle(point.isToday ? DS.accentText : DS.primaryText)
                                 }
                                 .padding(.vertical, 3)
                                 .accessibilityElement(children: .combine)
                                 .accessibilityLabel(point.fullDateLabel)
-                                .accessibilityValue(L10n.t("history.chart.a11y.value", "History", point.total))
+                                .accessibilityValue(Self.localizedRecitationCount(point.total))
                             }
                         }
                         .padding(.top, DS.Spacing.xs)
@@ -217,6 +300,8 @@ struct HistoryView: View {
         let maxTotal = max(points.map(\.total).max() ?? 0, 1)
         let yDomainMax = max(10, Int((Double(maxTotal) * 1.12).rounded(.up)))
 
+        // SwiftUI Charts mirrors its x-axis naturally in RTL, so chronological order places
+        // Today on the right in English (LTR) and on the left in Arabic (RTL, time right→left).
         Group {
             if selectedRange == .sevenDays {
                 Chart(points) { point in
@@ -227,7 +312,7 @@ struct HistoryView: View {
                     .foregroundStyle(point.isToday ? DS.chartToday : DS.chartBar)
                     .cornerRadius(6)
                     .accessibilityLabel(point.fullDateLabel)
-                    .accessibilityValue(L10n.t("history.chart.a11y.value", "History", point.total))
+                    .accessibilityValue(Self.localizedRecitationCount(point.total))
                 }
                 .chartXAxis {
                     AxisMarks { value in
@@ -244,21 +329,24 @@ struct HistoryView: View {
                     }
                 }
             } else {
-                Chart(points) { point in
+                let indexed = Array(points.enumerated())
+                let tickIndices = stride(from: 0, to: points.count, by: 5).map { $0 }
+                Chart(indexed, id: \.offset) { offset, point in
                     BarMark(
-                        x: .value(dayAxis, point.day, unit: .day),
+                        x: .value(dayAxis, offset),
                         y: .value(countAxis, point.total)
                     )
                     .foregroundStyle(point.isToday ? DS.chartToday : DS.chartBar)
                     .cornerRadius(3)
                     .accessibilityLabel(point.fullDateLabel)
-                    .accessibilityValue(L10n.t("history.chart.a11y.value", "History", point.total))
+                    .accessibilityValue(Self.localizedRecitationCount(point.total))
                 }
+                .chartXScale(domain: -0.5...(Double(max(points.count - 1, 0)) + 0.5))
                 .chartXAxis {
-                    AxisMarks(values: .stride(by: .day, count: 5)) { value in
+                    AxisMarks(values: tickIndices) { value in
                         AxisValueLabel {
-                            if let date = value.as(Date.self) {
-                                Text(shortDayMonth(date))
+                            if let idx = value.as(Int.self), idx >= 0, idx < points.count {
+                                Text(shortDayMonth(points[idx].day))
                                     .font(DS.Font.meta.monospacedDigit())
                                     .foregroundStyle(DS.secondaryText)
                                     .lineLimit(1)
@@ -283,8 +371,6 @@ struct HistoryView: View {
             }
         }
         .frame(height: 155)
-        // Plot time-series chronologically left-to-right regardless of UI direction.
-        .environment(\.layoutDirection, .leftToRight)
     }
 
     // MARK: - Today By Phrase
@@ -358,7 +444,11 @@ struct HistoryView: View {
 
     // MARK: - Previous Sessions
 
-    private func previousSessionsCard(sessions: [EngineState], totalSessionsCount: Int) -> some View {
+    private func previousSessionsCard(
+        sessions: [EngineState],
+        totalSessionsCount: Int,
+        hasMore: Bool
+    ) -> some View {
         DSCard(padding: DS.Spacing.lg) {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 HStack(alignment: .center, spacing: DS.Spacing.sm) {
@@ -381,7 +471,7 @@ struct HistoryView: View {
                         }
                         .buttonStyle(.plain)
                         .font(DS.Font.meta)
-                        .foregroundStyle(DS.accent)
+                        .foregroundStyle(DS.accentText)
                     } else if totalSessionsCount > 0 {
                         Button {
                             filterDate = effectiveNow
@@ -392,7 +482,7 @@ struct HistoryView: View {
                                 systemImage: "calendar"
                             )
                             .font(DS.Font.meta)
-                            .foregroundStyle(DS.accent)
+                            .foregroundStyle(DS.accentText)
                         }
                         .buttonStyle(.plain)
                     }
@@ -417,6 +507,22 @@ struct HistoryView: View {
                             }
                         }
                     }
+
+                    if hasMore {
+                        HStack {
+                            Spacer()
+                            Button {
+                                visibleSessionLimit += Self.sessionPageSize
+                            } label: {
+                                Text(L10n.t("history.sessions.showMore", "History"))
+                                    .font(DS.Font.bodyMedium)
+                                    .foregroundStyle(DS.accentText)
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                            Spacer()
+                        }
+                        .padding(.top, DS.Spacing.xs)
+                    }
                 }
             }
         }
@@ -426,7 +532,7 @@ struct HistoryView: View {
         let completed = coordinator.engine.totalCompleted(in: state)
         let target = coordinator.engine.totalTarget(in: state)
         let startedLabel = formatSessionDateTime(state.session.startedAt)
-        let durationLabel = formatDuration(state.session.totalDurationSeconds)
+        let durationLabel = Fmt.duration(state.session.totalDurationSeconds)
         let stateInfo = sessionStateInfo(state.session.state)
 
         return HStack(alignment: .center, spacing: DS.Spacing.md) {
@@ -495,7 +601,28 @@ struct HistoryView: View {
         .padding(.vertical, DS.Spacing.lg)
     }
 
-    // MARK: - Formatting & Helpers
+    // MARK: - Data Loading, Formatting & Helpers
+
+    private func loadHistoryData() -> HistoryLoadResult {
+        do {
+            let allEvents = try env.repository.allEvents()
+            let sessions = try env.repository.sessionHistory(limit: Self.maxLoadedSessions)
+            return .loaded(events: allEvents, sessions: sessions)
+        } catch let repoError as RepositoryError {
+            return .failed(localizedRepositoryError(repoError))
+        } catch {
+            return .failed(L10n.t("history.error.readFailed", "History"))
+        }
+    }
+
+    private func localizedRepositoryError(_ error: RepositoryError) -> String {
+        switch error {
+        case .unsupportedSchemaVersion:
+            return L10n.t("history.error.unsupportedSchema", "History")
+        case .readFailed, .simulatedFailure:
+            return L10n.t("history.error.readFailed", "History")
+        }
+    }
 
     private func filterSessions(_ sessions: [EngineState]) -> [EngineState] {
         guard filterByDate else { return sessions }
@@ -566,17 +693,22 @@ struct HistoryView: View {
         return fmt.string(from: date)
     }
 
-    private func formatDuration(_ seconds: TimeInterval) -> String {
-        let totalMinutes = max(1, Int((seconds / 60).rounded()))
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        if hours > 0 && minutes == 0 {
-            return L10n.t("history.duration.hours", "History", hours)
-        } else if hours > 0 {
-            return L10n.t("history.duration.hoursMinutes", "History", hours, minutes)
-        } else {
-            return L10n.t("history.duration.minutes", "History", minutes)
+    private static func localizedRecitationCount(_ count: Int) -> String {
+        let absCount = abs(count)
+        if absCount == 1 {
+            return L10n.t("history.chart.a11y.value.one", "History")
         }
+        if absCount == 2 {
+            return L10n.t("history.chart.a11y.value.two", "History")
+        }
+        let mod100 = absCount % 100
+        if mod100 >= 3 && mod100 <= 10 {
+            return L10n.t("history.chart.a11y.value.few", "History", count)
+        }
+        if mod100 >= 11 && mod100 <= 99 {
+            return L10n.t("history.chart.a11y.value.many", "History", count)
+        }
+        return L10n.t("history.chart.a11y.value.other", "History", count)
     }
 
     private func sessionStateInfo(_ state: SessionState) -> (label: String, color: Color) {

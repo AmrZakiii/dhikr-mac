@@ -4,16 +4,18 @@
 "presets.note" = "قوالب شخصية، وليست أذكار الصباح والمساء المأثورة";
 
 "preset.morning" = "ورد الصباح";
-"preset.work" = "ورد الشغل";
+"preset.work" = "ورد العمل";
 "preset.evening" = "ورد المساء";
 
 "preset.caption.morning" = "الصباح";
-"preset.caption.work" = "الشغل";
+"preset.caption.work" = "العمل";
 "preset.caption.evening" = "المساء";
 "preset.caption.custom" = "مخصص";
 
-"presets.recitations.unit" = "ذكر";
-"presets.recitations.label" = "%d ذكر";
+"presets.recitations.unit.one" = "ذكر";
+"presets.recitations.unit.few" = "أذكار";
+"presets.recitations.unit.many" = "ذكرًا";
+"presets.recitations.unit.other" = "ذكر";
 "presets.batch.info" = "%@ · %d في كل إشعار";
 "presets.batch.single" = "%@ · ذكر واحد";
 "presets.mode.single" = "مفرد";
@@ -26,8 +28,11 @@
 "presets.action.delete" = "حذف";
 "presets.action.more" = "خيارات إضافية";
 
-"presets.activeSessionNotice" = "يوجد ورد مفتوح حالياً. أنهِ الورد الحالي أو أكمِله أولاً لبدء قالب جديد.";
+"presets.activeSessionNotice" = "يوجد ورد مفتوح حاليًا. أنهِ الورد الحالي أو أكمِله أولًا لبدء قالب جديد.";
 "presets.startDisabledHint" = "أنهِ الورد الحالي قبل بدء قالب جديد";
+"presets.notificationsDenied.message" = "الإشعارات غير مسموح بها حاليًا، لذا لا يمكن بدء القالب. فعّل الإشعارات من إعدادات النظام أولًا.";
+"presets.notificationsDenied.openSettings" = "فتح إعدادات النظام";
+"presets.notificationsDenied.hint" = "فعّل الإشعارات من إعدادات النظام لبدء القالب";
 
 "presets.new.caption" = "مخصص";
 "presets.new.title" = "قالب جديد";
@@ -45,20 +50,15 @@
 "presets.frequent.cancel" = "إلغاء";
 
 "presets.error.title" = "تعذّر بدء القالب";
-"presets.error.ok" = "حسناً";
-"presets.error.sessionActive" = "يوجد ورد غير منتهٍ حالياً.";
+"presets.error.ok" = "حسنًا";
+"presets.error.sessionActive" = "يوجد ورد غير منتهٍ حاليًا.";
 "presets.error.invalidPlan" = "يرجى مراجعة أهداف القالب ومدته قبل البدء.";
+"presets.error.persistence" = "تعذّر حفظ بيانات الورد. يرجى المحاولة مرة أخرى.";
 "presets.error.generic" = "حدث خطأ غير متوقع أثناء البدء.";
 
 "presets.routine.title" = "الروتين اليومي";
 "presets.routine.toggle" = "تفعيل الروتين اليومي";
 "presets.routine.preset" = "القالب";
 "presets.routine.time" = "وقت البدء";
-"presets.routine.explain" = "مرة واحدة فقط في اليوم بالتوقيت المحلي. لا يستبدل ورداً نشطاً أبداً، ولا يعوّض الإشعارات الفائتة.";
-"presets.routine.noPresets" = "أضف قالباً أولاً لتفعيل الروتين اليومي.";
-
-"presets.duration.hours" = "%d ساعات";
-"presets.duration.hourOne" = "ساعة واحدة";
-"presets.duration.hourTwo" = "ساعتان";
-"presets.duration.hoursMinutes" = "%d س %d د";
-"presets.duration.minutes" = "%d دقيقة";
+"presets.routine.explain" = "مرة واحدة فقط في اليوم بالتوقيت المحلي. لا يستبدل وردًا نشطًا أبدًا، ولا يعوّض الإشعارات الفائتة.";
+"presets.routine.noPresets" = "أضف قالبًا أولًا لتفعيل الروتين اليومي.";

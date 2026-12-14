@@ -12,8 +12,10 @@
 "preset.caption.evening" = "EVENING";
 "preset.caption.custom" = "CUSTOM";
 
-"presets.recitations.unit" = "recitations";
-"presets.recitations.label" = "%d recitations";
+"presets.recitations.unit.one" = "recitation";
+"presets.recitations.unit.few" = "recitations";
+"presets.recitations.unit.many" = "recitations";
+"presets.recitations.unit.other" = "recitations";
 "presets.batch.info" = "%@ · %d per reminder";
 "presets.batch.single" = "%@ · 1 per reminder";
 "presets.mode.single" = "Single";
@@ -28,6 +30,9 @@
 
 "presets.activeSessionNotice" = "An unfinished session is currently active. End or complete it before starting a preset.";
 "presets.startDisabledHint" = "Finish the active session before starting a new preset";
+"presets.notificationsDenied.message" = "Notifications are currently denied, so presets cannot be started. Enable notifications in System Settings first.";
+"presets.notificationsDenied.openSettings" = "Open System Settings";
+"presets.notificationsDenied.hint" = "Enable notifications in System Settings to start a preset";
 
 "presets.new.caption" = "CUSTOM";
 "presets.new.title" = "New preset";
@@ -48,6 +53,7 @@
 "presets.error.ok" = "OK";
 "presets.error.sessionActive" = "An unfinished session is already in progress.";
 "presets.error.invalidPlan" = "Please review this preset's targets and duration.";
+"presets.error.persistence" = "Could not save session data. Please try again.";
 "presets.error.generic" = "An unexpected error occurred while starting.";
 
 "presets.routine.title" = "Daily routine";
@@ -56,9 +62,3 @@
 "presets.routine.time" = "Start time";
 "presets.routine.explain" = "Runs at most once per local calendar day. Never replaces an active session and never backfills missed reminders.";
 "presets.routine.noPresets" = "Create a preset first to configure a daily routine.";
-
-"presets.duration.hours" = "%d hours";
-"presets.duration.hourOne" = "1 hour";
-"presets.duration.hourTwo" = "2 hours";
-"presets.duration.hoursMinutes" = "%d h %d min";
-"presets.duration.minutes" = "%d min";

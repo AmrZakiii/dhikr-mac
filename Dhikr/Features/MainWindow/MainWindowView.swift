@@ -57,7 +57,7 @@ private struct MainWindowContent: View {
         HStack(spacing: DS.Spacing.lg) {
             HStack(spacing: DS.Spacing.sm) {
                 BeadMark(size: 28)
-                Text("ذِكْر")
+                Text(L10n.t("app.name", "Common"))
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(DS.primaryText)
             }
@@ -94,7 +94,8 @@ private struct MainWindowContent: View {
         case .presets:
             PresetsView(
                 coordinator: coordinator,
-                settings: settings
+                settings: settings,
+                notifications: notifications
             )
         case .settings:
             SettingsView(

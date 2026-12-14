@@ -254,7 +254,7 @@ struct CountStepper: View {
             }
             .buttonStyle(.plain)
             .disabled(!canDecrement)
-            .accessibilityLabel("Decrease")
+            .accessibilityLabel(L10n.t("a11y.decrease", "Settings"))
 
             TextField("", text: $text)
                 .font(DS.Font.counter(13, weight: .semibold))
@@ -293,7 +293,7 @@ struct CountStepper: View {
             }
             .buttonStyle(.plain)
             .disabled(!canIncrement)
-            .accessibilityLabel("Increase")
+            .accessibilityLabel(L10n.t("a11y.increase", "Settings"))
         }
         .background(DS.subtleSurface, in: shape)
         .overlay(
@@ -567,7 +567,7 @@ struct BeadMark: View {
         )
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("ذِكْر")
+        .accessibilityLabel(L10n.t("app.name", "Common"))
     }
 }
 

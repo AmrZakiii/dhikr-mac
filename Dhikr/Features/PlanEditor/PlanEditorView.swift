@@ -92,6 +92,15 @@ private struct PlanEditorContent: View {
     @State private var newPhraseEn: String = ""
     @State private var customPhraseError: String?
 
+    // Edit custom phrase sheet
+    @State private var editingPhraseRowId: UUID?
+    @State private var editPhraseAr: String = ""
+    @State private var editPhraseEn: String = ""
+    @State private var editPhraseError: String?
+
+    // Active session identity for live confirmed-count sync
+    @State private var loadedActiveSessionId: UUID?
+
     // Save as preset sheet (used in .newSession)
     @State private var showSavePresetSheet: Bool = false
     @State private var newPresetName: String = ""
@@ -129,6 +138,7 @@ private struct PlanEditorContent: View {
         self._editingPresetId = State(initialValue: snapshot.editingPresetId)
         self._editingPresetOriginalKey = State(initialValue: snapshot.editingPresetOriginalKey)
         self._editingPresetSortOrder = State(initialValue: snapshot.editingPresetSortOrder)
+        self._loadedActiveSessionId = State(initialValue: snapshot.loadedActiveSessionId)
     }
 
     private var effectiveDurationSeconds: TimeInterval {
@@ -281,12 +291,22 @@ private struct PlanEditorContent: View {
         .background(DS.background)
         .onAppear {
             notifications.refreshAuthorization()
+            syncConfirmedCounts(from: coordinator.state)
         }
         .onChange(of: context) { _, _ in
             loadInitialState()
         }
+        .onChange(of: coordinator.state) { _, newState in
+            syncConfirmedCounts(from: newState)
+        }
         .sheet(isPresented: $showSavePresetSheet) {
             savePresetSheet
+        }
+        .sheet(isPresented: Binding(
+            get: { editingPhraseRowId != nil },
+            set: { if !$0 { editingPhraseRowId = nil } }
+        )) {
+            editCustomPhraseSheet
         }
         .confirmationDialog(
             L10n.t("editActive.confirmTitle", "Plan"),
@@ -382,10 +402,11 @@ private struct PlanEditorContent: View {
                         .frame(height: 1)
                 }
 
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    phraseRowView(index: index, row: row)
+                ForEach(rows) { row in
+                    let isLast = row.id == rows.last?.id
+                    phraseRowView(row: row)
 
-                    if index < rows.count - 1 {
+                    if !isLast {
                         Rectangle()
                             .fill(DS.dividerColor(for: contrast))
                             .frame(height: 1)
@@ -396,21 +417,27 @@ private struct PlanEditorContent: View {
         }
     }
 
-    private func phraseRowView(index: Int, row: PlanRowModel) -> some View {
-        HStack(alignment: .center, spacing: DS.Spacing.md) {
+    private func phraseRowView(row: PlanRowModel) -> some View {
+        let rowId = row.id
+
+        return HStack(alignment: .center, spacing: DS.Spacing.md) {
             Toggle(
                 row.textAr,
                 isOn: Binding<Bool>(
-                    get: { rows[index].target > rows[index].confirmed },
+                    get: {
+                        guard let current = rows.first(where: { $0.id == rowId }) else { return false }
+                        return current.target > current.confirmed
+                    },
                     set: { enabled in
+                        guard let idx = rows.firstIndex(where: { $0.id == rowId }) else { return }
                         if enabled {
-                            let restored = max(rows[index].confirmed + 1, rows[index].lastPositiveTarget)
-                            rows[index].target = restored
+                            let restored = max(rows[idx].confirmed + 1, rows[idx].lastPositiveTarget)
+                            rows[idx].target = restored
                         } else {
-                            if rows[index].target > rows[index].confirmed {
-                                rows[index].lastPositiveTarget = rows[index].target
+                            if rows[idx].target > rows[idx].confirmed {
+                                rows[idx].lastPositiveTarget = rows[idx].target
                             }
-                            rows[index].target = rows[index].confirmed
+                            rows[idx].target = rows[idx].confirmed
                         }
                         allowFrequentConfirmed = false
                         actionError = nil
@@ -448,6 +475,20 @@ private struct PlanEditorContent: View {
                 }
             }
 
+            if row.isCustom {
+                Button {
+                    beginEditingCustomRow(row)
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(DS.secondaryText)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.t("phrases.edit", "Plan"))
+            }
+
             if row.isCustom && row.confirmed == 0 {
                 Button {
                     deleteCustomRow(row)
@@ -464,12 +505,13 @@ private struct PlanEditorContent: View {
 
             CountStepper(
                 value: Binding<Int>(
-                    get: { rows[index].target },
+                    get: { rows.first(where: { $0.id == rowId })?.target ?? row.target },
                     set: { newValue in
-                        let clamped = max(rows[index].confirmed, min(PlanMath.maxTargetCount, newValue))
-                        rows[index].target = clamped
-                        if clamped > rows[index].confirmed {
-                            rows[index].lastPositiveTarget = clamped
+                        guard let idx = rows.firstIndex(where: { $0.id == rowId }) else { return }
+                        let clamped = max(rows[idx].confirmed, min(PlanMath.maxTargetCount, newValue))
+                        rows[idx].target = clamped
+                        if clamped > rows[idx].confirmed {
+                            rows[idx].lastPositiveTarget = clamped
                         }
                         allowFrequentConfirmed = false
                         actionError = nil
@@ -848,7 +890,7 @@ private struct PlanEditorContent: View {
         let editedPositive = rows.filter { $0.target > 0 }
         if activeTargets.count != editedPositive.count { return true }
         for (old, new) in zip(activeTargets, editedPositive) {
-            if old.id != new.targetId || old.targetCount != new.target { return true }
+            if old.id != new.targetId || old.targetCount != new.target || old.phraseSnapshot != new.textAr { return true }
         }
         return false
     }
@@ -997,6 +1039,57 @@ private struct PlanEditorContent: View {
         .background(DS.background)
     }
 
+    // MARK: - Edit Custom Phrase Sheet
+
+    private var editCustomPhraseSheet: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            Text(L10n.t("phrases.edit.title", "Plan"))
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(DS.primaryText)
+
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                Text(L10n.t("phrases.custom.arabicLabel", "Plan"))
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.secondaryText)
+                TextField(L10n.t("phrases.custom.arabicPlaceholder", "Plan"), text: $editPhraseAr)
+                    .textFieldStyle(.roundedBorder)
+                    .environment(\.layoutDirection, .rightToLeft)
+            }
+
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                Text(L10n.t("phrases.custom.englishLabel", "Plan"))
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.secondaryText)
+                TextField(L10n.t("phrases.custom.englishPlaceholder", "Plan"), text: $editPhraseEn)
+                    .textFieldStyle(.roundedBorder)
+            }
+
+            if let editPhraseError {
+                Text(editPhraseError)
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.destructive)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Spacer()
+                Button(L10n.t("action.cancel", "Plan")) {
+                    editingPhraseRowId = nil
+                    editPhraseError = nil
+                }
+                .buttonStyle(SecondaryButtonStyle())
+
+                Button(L10n.t("action.save", "Plan")) {
+                    saveEditedCustomPhrase()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+            }
+        }
+        .padding(DS.Spacing.xl)
+        .frame(width: 380)
+        .background(DS.background)
+    }
+
     // MARK: - Data Loading & Actions
 
     private struct InitialSnapshot {
@@ -1011,6 +1104,7 @@ private struct PlanEditorContent: View {
         var editingPresetId: UUID?
         var editingPresetOriginalKey: String?
         var editingPresetSortOrder: Int?
+        var loadedActiveSessionId: UUID?
     }
 
     @MainActor
@@ -1042,7 +1136,8 @@ private struct PlanEditorContent: View {
                 durationChoice: dc, customDurationMinutes: mins,
                 batchChoice: bc, customBatchSize: batch, mode: m,
                 allowFrequentConfirmed: false,
-                presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil
+                presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil,
+                loadedActiveSessionId: nil
             )
 
         case .editActiveSession:
@@ -1096,7 +1191,8 @@ private struct PlanEditorContent: View {
                     durationChoice: dc, customDurationMinutes: mins,
                     batchChoice: bc, customBatchSize: batch, mode: m,
                     allowFrequentConfirmed: state.session.allowFrequent,
-                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil
+                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil,
+                    loadedActiveSessionId: state.session.id
                 )
             } else {
                 let plan = env.defaultPlan()
@@ -1106,7 +1202,8 @@ private struct PlanEditorContent: View {
                     durationChoice: dc, customDurationMinutes: mins,
                     batchChoice: bc, customBatchSize: batch, mode: m,
                     allowFrequentConfirmed: false,
-                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil
+                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil,
+                    loadedActiveSessionId: nil
                 )
             }
 
@@ -1121,7 +1218,8 @@ private struct PlanEditorContent: View {
                     batchChoice: bc, customBatchSize: batch, mode: m,
                     allowFrequentConfirmed: false,
                     presetName: name, editingPresetId: preset.id,
-                    editingPresetOriginalKey: origKey, editingPresetSortOrder: preset.sortOrder
+                    editingPresetOriginalKey: origKey, editingPresetSortOrder: preset.sortOrder,
+                    loadedActiveSessionId: nil
                 )
             } else {
                 let plan = env.defaultPlan()
@@ -1131,7 +1229,8 @@ private struct PlanEditorContent: View {
                     durationChoice: dc, customDurationMinutes: mins,
                     batchChoice: bc, customBatchSize: batch, mode: m,
                     allowFrequentConfirmed: false,
-                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil
+                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil,
+                    loadedActiveSessionId: nil
                 )
             }
         }
@@ -1152,6 +1251,54 @@ private struct PlanEditorContent: View {
         editingPresetId = snapshot.editingPresetId
         editingPresetOriginalKey = snapshot.editingPresetOriginalKey
         editingPresetSortOrder = snapshot.editingPresetSortOrder
+        loadedActiveSessionId = snapshot.loadedActiveSessionId
+    }
+
+    private func syncConfirmedCounts(from state: EngineState?) {
+        guard context == .editActiveSession,
+              let state,
+              !state.session.state.isFinished else {
+            return
+        }
+
+        if let loadedId = loadedActiveSessionId, loadedId != state.session.id {
+            loadInitialState()
+            return
+        }
+        loadedActiveSessionId = state.session.id
+
+        for target in state.session.targets {
+            let newConfirmed = coordinator.engine.confirmed(for: target, in: state)
+            if let idx = rows.firstIndex(where: {
+                $0.targetId == target.id
+                || (target.phraseId != nil && $0.phraseId == target.phraseId)
+                || $0.textAr == target.phraseSnapshot
+            }) {
+                rows[idx].targetId = target.id
+                rows[idx].confirmed = newConfirmed
+                if rows[idx].target < newConfirmed {
+                    rows[idx].target = newConfirmed
+                }
+                if rows[idx].lastPositiveTarget < newConfirmed {
+                    rows[idx].lastPositiveTarget = newConfirmed
+                }
+            } else {
+                let matchedPhrase = env.phrases.first {
+                    (target.phraseId != nil && $0.id == target.phraseId) || $0.textAr == target.phraseSnapshot
+                }
+                rows.append(PlanRowModel(
+                    id: target.id,
+                    targetId: target.id,
+                    phraseId: target.phraseId ?? matchedPhrase?.id,
+                    textAr: target.phraseSnapshot,
+                    textEn: matchedPhrase?.textEn,
+                    isCustom: matchedPhrase?.isCustom ?? false,
+                    confirmed: newConfirmed,
+                    target: max(target.targetCount, newConfirmed),
+                    lastPositiveTarget: max(target.targetCount, max(newConfirmed, 50))
+                ))
+            }
+        }
     }
 
     private static func buildRowsStatic(fromPlan plan: Plan, library: [Phrase]) -> [PlanRowModel] {
@@ -1206,10 +1353,31 @@ private struct PlanEditorContent: View {
         return result
     }
 
+    private func isDuplicatePhrase(
+        _ trimmedAr: String,
+        excludingPhraseId: UUID? = nil,
+        excludingRowId: UUID? = nil
+    ) -> Bool {
+        let inLibrary = env.phrases.contains { phrase in
+            if let ex = excludingPhraseId, phrase.id == ex { return false }
+            return phrase.textAr.trimmingCharacters(in: .whitespacesAndNewlines) == trimmedAr
+        }
+        if inLibrary { return true }
+        return rows.contains { row in
+            if let exRow = excludingRowId, row.id == exRow { return false }
+            if let exPid = excludingPhraseId, row.phraseId == exPid { return false }
+            return row.textAr.trimmingCharacters(in: .whitespacesAndNewlines) == trimmedAr
+        }
+    }
+
     private func addPhrase(textAr: String, textEn: String?) {
         let trimmed = textAr.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             customPhraseError = L10n.t("phrases.custom.emptyError", "Plan")
+            return
+        }
+        guard !isDuplicatePhrase(trimmed) else {
+            customPhraseError = L10n.t("phrases.custom.duplicateError", "Plan")
             return
         }
         do {
@@ -1229,9 +1397,58 @@ private struct PlanEditorContent: View {
             newPhraseEn = ""
             customPhraseError = nil
             showAddCustomPhrase = false
-        } catch {
+        } catch PlanError.emptyPhrase {
             customPhraseError = L10n.t("phrases.custom.emptyError", "Plan")
+        } catch {
+            customPhraseError = L10n.t("error.persistence", "Plan")
         }
+    }
+
+    private func beginEditingCustomRow(_ row: PlanRowModel) {
+        editingPhraseRowId = row.id
+        editPhraseAr = row.textAr
+        editPhraseEn = row.textEn ?? ""
+        editPhraseError = nil
+    }
+
+    private func saveEditedCustomPhrase() {
+        guard let rowId = editingPhraseRowId,
+              let rowIdx = rows.firstIndex(where: { $0.id == rowId }) else {
+            editingPhraseRowId = nil
+            return
+        }
+
+        let trimmedAr = editPhraseAr.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedAr.isEmpty else {
+            editPhraseError = L10n.t("phrases.custom.emptyError", "Plan")
+            return
+        }
+
+        let row = rows[rowIdx]
+        guard !isDuplicatePhrase(trimmedAr, excludingPhraseId: row.phraseId, excludingRowId: row.id) else {
+            editPhraseError = L10n.t("phrases.custom.duplicateError", "Plan")
+            return
+        }
+
+        let trimmedEn = editPhraseEn.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedEn = trimmedEn.isEmpty ? nil : trimmedEn
+
+        if let pid = row.phraseId,
+           let phraseIdx = env.phrases.firstIndex(where: { $0.id == pid && $0.isCustom }) {
+            var updated = env.phrases
+            updated[phraseIdx].textAr = trimmedAr
+            updated[phraseIdx].textEn = normalizedEn
+            env.savePhrases(updated)
+            if env.errorMessage != nil {
+                editPhraseError = L10n.t("error.persistence", "Plan")
+                return
+            }
+        }
+
+        rows[rowIdx].textAr = trimmedAr
+        rows[rowIdx].textEn = normalizedEn
+        editPhraseError = nil
+        editingPhraseRowId = nil
     }
 
     private func deleteCustomRow(_ row: PlanRowModel) {
@@ -1270,7 +1487,7 @@ private struct PlanEditorContent: View {
         } catch let err as CoordinatorError {
             actionError = UIFormat.coordinatorErrorMessage(err)
         } catch {
-            actionError = L10n.t("error.persistence", "Plan", error.localizedDescription)
+            actionError = L10n.t("error.persistence", "Plan")
         }
     }
 
@@ -1299,7 +1516,7 @@ private struct PlanEditorContent: View {
         } catch let err as CoordinatorError {
             actionError = UIFormat.coordinatorErrorMessage(err)
         } catch {
-            actionError = L10n.t("error.persistence", "Plan", error.localizedDescription)
+            actionError = L10n.t("error.persistence", "Plan")
         }
     }
 

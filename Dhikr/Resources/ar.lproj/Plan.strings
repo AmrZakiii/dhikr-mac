@@ -14,16 +14,16 @@
 "preset.name.placeholder" = "مثال: ورد الضحى";
 "preset.save.sheetTitle" = "حفظ كقالب شخصي";
 "preset.save.sheetSubtitle" = "قالب شخصي لتسهيل بدء الورد لاحقًا.";
-"preset.save.button" = "حفظ كقالب";
 "preset.save.confirm" = "حفظ";
 "preset.save.cancel" = "إلغاء";
 "preset.save.emptyError" = "أدخل اسمًا للقالب أولًا.";
 "preset.savedBanner" = "تم حفظ القالب «%@»";
 
 /* Phrases section */
-"phrases.section" = "الأذكار والأهداف";
 "phrases.addCustom" = "+ إضافة ذكر مخصص";
 "phrases.doneBadge" = "✓ تم %@";
+"phrases.edit" = "تعديل الذكر المخصص";
+"phrases.edit.title" = "تعديل الذكر المخصص";
 "phrases.delete" = "حذف الذكر المخصص";
 "phrases.custom.arabicLabel" = "النص العربي (مطلوب)";
 "phrases.custom.arabicPlaceholder" = "أدخل الذكر بالتشكيل أو بدونه";
@@ -33,12 +33,13 @@
 "phrases.custom.cancel" = "إلغاء";
 "phrases.custom.quickSuggestion" = "إضافة الشهادة:";
 "phrases.custom.emptyError" = "يرجى كتابة نص الذكر قبل الإضافة.";
+"phrases.custom.duplicateError" = "هذا الذكر موجود بالفعل.";
 
 /* Duration */
 "duration.label" = "مدة الورد";
 "duration.custom" = "مخصص";
 "duration.customMinutes" = "المدة بالدقائق (5 – 1440)";
-"duration.hourPill" = "%@h";
+"duration.hourPill" = "%@ س";
 
 /* Batch size */
 "batch.label" = "التكرار في الإشعار الواحد";
@@ -74,7 +75,7 @@
 "error.targetBelowConfirmed" = "لا يمكن تقليل الهدف لأقل من العدد المُنجز بالفعل.";
 "error.activeSessionExists" = "يوجد ورد نشط حاليًا؛ يمكنك تعديله أو إنهاؤه قبل بدء ورد جديد.";
 "error.notificationsDenied" = "الإشعارات متوقفة في إعدادات النظام. فعّلها قبل بدء الورد.";
-"error.persistence" = "تعذّر حفظ التغييرات: %@";
+"error.persistence" = "تعذّر حفظ التغييرات. حاول مرة أخرى.";
 
 /* Active session diff & confirmation */
 "editActive.diffTitle" = "ملخص التغييرات";

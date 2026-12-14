@@ -149,7 +149,7 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
 
         testStatus = nil
         let content = UNMutableNotificationContent()
-        content.title = "ذِكْر"
+        content.title = L10n.t("app.name", "Common")
         content.subtitle = ""
         content.body = L10n.t("notification.test.body", "Common")
         content.categoryIdentifier = Self.testCategoryId
@@ -207,7 +207,7 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
         guard let center = notificationCenter else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "ذِكْر"
+        content.title = L10n.t("app.name", "Common")
         content.subtitle = ""
         content.body = "\(reminder.phraseSnapshot)\n\(Fmt.timesPhrase(reminder.count))"
         content.categoryIdentifier = Self.reminderCategoryId

@@ -1,7 +1,6 @@
 /* Dhikr — Common Arabic Strings */
 
 "app.name" = "ذِكْر";
-"app.tagline" = "تذكيرٌ لطيف بذكر الله أثناء عملك";
 
 /* Presets */
 "preset.morning" = "ورد الصباح";
@@ -46,16 +45,6 @@
 "menubar.countdown.hm" = "%dس %02dد";
 "menubar.countdown.m" = "%dد";
 
-/* Generic Buttons */
-"button.ok" = "حسنًا";
-"button.cancel" = "إلغاء";
-"button.close" = "إغلاق";
-"button.quit" = "إنهاء ذِكْر";
-"button.save" = "حفظ";
-"button.done" = "تم";
-"button.start" = "ابدأ";
-"button.dismiss" = "تجاهل";
-
 /* Menu bar accessibility & status */
 "menubar.status.paused" = "متوقف مؤقتًا";
 "menubar.status.notifications_denied" = "الإشعارات معطّلة";
@@ -64,7 +53,8 @@
 "error.session_already_active" = "توجد جلسة حالية غير منتهية.";
 "error.no_session" = "لا توجد جلسة حالية.";
 "error.stale_action" = "انتهت صلاحية هذا الإجراء.";
-"error.persistence_failed" = "تعذّر حفظ البيانات: %@";
+"error.persistence_failed" = "تعذّر حفظ البيانات. حاول مرة أخرى.";
+"error.unexpected" = "حدث خطأ غير متوقع. حاول مرة أخرى.";
 "error.plan.no_positive_target" = "اختر ذكرًا واحدًا على الأقل بعدد أكبر من صفر.";
 "error.plan.negative_target" = "يجب أن يكون عدد التكرار ضمن النطاق الصحيح.";
 "error.plan.invalid_duration" = "المدة يجب أن تكون بين 5 دقائق و24 ساعة.";

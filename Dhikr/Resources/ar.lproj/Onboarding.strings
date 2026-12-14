@@ -24,6 +24,7 @@
 "login.status.disabled" = "الحالة: غير مفعّل";
 "login.status.requiresApproval" = "الحالة: بانتظار الموافقة في إعدادات النظام";
 "login.status.unavailable" = "الحالة: غير متاح في بيئة التشغيل الحالية";
+"login.requiresApprovalGuidance" = "يحتاج macOS إلى موافقتك لتفعيل التشغيل التلقائي. افتح «إعدادات النظام ← عام ← عناصر تسجيل الدخول» وفعّل «ذِكْر».";
 "login.openSettings" = "فتح عناصر تسجيل الدخول";
 
 /* Step 3: Plan */
@@ -34,6 +35,7 @@
 "plan.batch" = "العدد في كل إشعار";
 "plan.mode" = "التوزيع";
 "plan.preview" = "الإجمالي %@ · %@ · كل %@";
+"plan.moreOptions" = "خيارات إضافية…";
 
 /* Step 4: Notifications */
 "notif.title" = "إذن الإشعارات";
@@ -48,7 +50,7 @@
 
 /* Step 5: Finish */
 "finish.title" = "كل شيء جاهز";
-"finish.body" = "يعمل «ذِكْر» بهدوء في شريط القوائم أعلى الشاشة دون إزدحام شريط التطبيقات (Dock).";
+"finish.body" = "يعمل «ذِكْر» بهدوء في شريط القوائم أعلى الشاشة دون ازدحام شريط التطبيقات (Dock).";
 "finish.summary" = "خطتك الجاهزة: %@ خلال %@ (%@)";
 "finish.startNow" = "ابدأ الورد الآن";
 "finish.later" = "لاحقًا";

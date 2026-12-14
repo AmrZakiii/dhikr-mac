@@ -3,6 +3,7 @@ import SwiftUI
 /// Inline or sheet manual counter supporting both active/paused session targets and standalone entries.
 struct ManualCounterView: View {
     @EnvironmentObject private var env: AppEnvironment
+    var enableShortcut: Bool = true
     var onClose: (() -> Void)? = nil
 
     var body: some View {
@@ -10,6 +11,7 @@ struct ManualCounterView: View {
             env: env,
             coordinator: env.coordinator,
             settings: env.settings,
+            enableShortcut: enableShortcut,
             onClose: onClose
         )
     }
@@ -19,6 +21,7 @@ private struct ManualCounterContent: View {
     @ObservedObject var env: AppEnvironment
     @ObservedObject var coordinator: SessionCoordinator
     @ObservedObject var settings: SettingsStore
+    var enableShortcut: Bool
     var onClose: (() -> Void)?
 
     @State private var selectedTargetId: UUID?
@@ -67,6 +70,13 @@ private struct ManualCounterContent: View {
                 }
 
                 countInputRow
+
+                if enableShortcut {
+                    Text(L10n.t("manual.shortcutHint", "Popover"))
+                        .font(DS.Font.meta)
+                        .foregroundStyle(DS.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
 
                 if let feedbackMessage {
                     HStack(spacing: DS.Spacing.xs) {
@@ -191,7 +201,7 @@ private struct ManualCounterContent: View {
                     }
                     .buttonStyle(.plain)
                     .disabled((parsedCount ?? 1) <= 1)
-                    .accessibilityLabel("Decrease")
+                    .accessibilityLabel(L10n.t("manual.decrease", "Popover"))
 
                     TextField("1", text: $countText)
                         .font(DS.Font.counter(13, weight: .semibold))
@@ -218,7 +228,7 @@ private struct ManualCounterContent: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Increase")
+                    .accessibilityLabel(L10n.t("manual.increase", "Popover"))
                 }
                 .background(DS.subtleSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
@@ -229,14 +239,25 @@ private struct ManualCounterContent: View {
 
             Spacer(minLength: DS.Spacing.sm)
 
-            Button {
-                submit()
-            } label: {
-                Text(L10n.t("manual.log", "Popover"))
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(!canSubmit)
-            .padding(.top, 14)
+            logButton
+                .padding(.top, 14)
+        }
+    }
+
+    @ViewBuilder
+    private var logButton: some View {
+        let button = Button {
+            submit()
+        } label: {
+            Text(L10n.t("manual.log", "Popover"))
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(!canSubmit)
+
+        if enableShortcut {
+            button.keyboardShortcut(.return, modifiers: .command)
+        } else {
+            button
         }
     }
 

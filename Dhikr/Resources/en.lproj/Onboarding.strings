@@ -4,7 +4,7 @@
 "nav.stepProgress" = "Step %@ of %@";
 
 /* Step 1: Welcome */
-"welcome.title" = "ذِكْر";
+"welcome.title" = "Dhikr";
 "welcome.subtitle" = "Small moments. A lasting habit.";
 "welcome.body" = "Gentle dhikr reminders while you work on your Mac, with one-click confirmation after you recite.";
 "welcome.privacy.title" = "Private by design";
@@ -24,6 +24,7 @@
 "login.status.disabled" = "Status: Off";
 "login.status.requiresApproval" = "Status: Requires approval in System Settings";
 "login.status.unavailable" = "Status: Unavailable in this run environment";
+"login.requiresApprovalGuidance" = "macOS needs your approval to launch at login. Open System Settings → General → Login Items and enable Dhikr.";
 "login.openSettings" = "Open Login Items";
 
 /* Step 3: Plan */
@@ -34,6 +35,7 @@
 "plan.batch" = "Per reminder";
 "plan.mode" = "Mode";
 "plan.preview" = "Total %@ · %@ · every %@";
+"plan.moreOptions" = "More options…";
 
 /* Step 4: Notifications */
 "notif.title" = "Notifications";

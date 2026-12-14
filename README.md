@@ -11,7 +11,7 @@
 ## Requirements
 
 - **macOS 14.0+** (`LSMinimumSystemVersion` = `14.0`)
-- **Apple silicon (`arm64`)** (currently built for `arm64-apple-macos14.0` only)
+- **Apple silicon or Intel**: the build is a universal binary (`arm64` + `x86_64`). Set `DHIKR_ARCHS=arm64` for a faster single-architecture build.
 - **Build tools (no Xcode required):** Apple Command Line Tools (`swiftc`, `iconutil`, `codesign`) with SDK `/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk` (override with `DHIKR_SDK=/path/to/MacOSX.sdk`)
 - **App identity:** Bundle identifier `app.dhikr.mac`, `LSUIElement = true` (menu-bar accessory app with no Dock icon)
 
@@ -215,7 +215,6 @@ Defined in `DhikrCore/Domain/Models.swift` (Foundation `Codable`, `Sendable` val
 - **Notification tap behavior:** Clicking a delivered notification opens the popover/pending reminder on a best-effort basis; it never marks a reminder done automatically.
 - **Focus / Do Not Disturb:** System Focus may suppress or delay notification delivery. Because macOS has no public API to observe arbitrary Focus states, the active session timer does not pause for Focus; any missed reminders remain in the remaining count and are redistributed without catch-up bursts.
 - **Numerals:** English locale (and Arabic counters) render Western digits (`0–9`) for consistency and legibility.
-- **Architecture:** Apple silicon (`arm64`) only at present.
 - **Persistence:** Uses `JSONFileRepository` rather than SwiftData (SwiftData's macro plugin requires Xcode).
 - **No Xcode project yet:** Built and tested via Command Line Tools scripts (`scripts/build-app.sh`, `scripts/run-tests.sh`).
 - **Manual GUI verification:** UI flows, native notifications, sleep/wake, Focus, and Launch at Login are not covered by automated GUI tests — see [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md).
@@ -225,4 +224,4 @@ Defined in `DhikrCore/Domain/Models.swift` (Foundation `Codable`, `Sendable` val
 1. **Xcode project & `xcodebuild`:** Create an `.xcodeproj` wrapping `DhikrCore`, `Dhikr`, and `DhikrCoreTests` once Xcode is installed, and run the existing XCTest suite via `xcodebuild test`.
 2. **SwiftData repository:** Implement `SwiftDataRepository` conforming to `DhikrRepository` with an automatic one-time import from `store.json`.
 3. **Signing & notarization:** Sign with a Developer ID Application certificate and notarize via `notarytool` so Gatekeeper opens cleanly on any Mac.
-4. **Universal binary:** Build `arm64` + `x86_64` slices for Intel Mac compatibility.
+4. **Intel QA:** the universal binary includes an `x86_64` slice, but it has not been run on an Intel Mac yet.

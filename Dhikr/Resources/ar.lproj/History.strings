@@ -3,21 +3,31 @@
 "history.title" = "رحلتك مع الذكر";
 "history.subtitle" = "سجل خاص لأذكارك المؤكدة على جهازك فقط";
 
-"history.range.7days" = "٧ أيام";
+"history.range.7days" = "7 أيام";
 "history.range.7days.western" = "7 أيام";
-"history.range.30days" = "30 يوماً";
+"history.range.30days" = "30 يومًا";
 "history.range.picker" = "الفترة الزمنية";
 
 "history.stat.today" = "اليوم";
 "history.stat.week" = "الأسبوع";
-"history.stat.30days" = "30 يوماً";
+"history.stat.30days" = "30 يومًا";
 "history.stat.lifetime" = "الإجمالي";
+"history.standalone.total" = "إدخالات يدوية (خارج الجلسات): %@";
+
+"history.error.title" = "تعذّر تحميل السجل";
+"history.error.readFailed" = "تعذّر قراءة بيانات السجل من جهازك. يرجى المحاولة مرة أخرى.";
+"history.error.unsupportedSchema" = "ملف السجل ينتمي إلى إصدار أحدث من التطبيق ولا يمكن قراءته في هذه النسخة.";
+"history.error.retry" = "إعادة المحاولة";
 
 "history.chart.title" = "الأذكار اليومية";
 "history.chart.today" = "اليوم";
 "history.chart.axis.day" = "اليوم";
 "history.chart.axis.count" = "العدد";
-"history.chart.a11y.value" = "%d ذكر";
+"history.chart.a11y.value.one" = "ذكر واحد";
+"history.chart.a11y.value.two" = "ذكران";
+"history.chart.a11y.value.few" = "%d أذكار";
+"history.chart.a11y.value.many" = "%d ذكرًا";
+"history.chart.a11y.value.other" = "%d ذكر";
 "history.chart.table.toggle" = "عرض كجدول";
 "history.chart.table.day" = "التاريخ";
 "history.chart.table.count" = "الأذكار";
@@ -34,6 +44,7 @@
 "history.sessions.filter.byDate" = "حسب التاريخ";
 "history.sessions.filter.date" = "التاريخ";
 "history.sessions.filter.clear" = "عرض الكل";
+"history.sessions.showMore" = "عرض المزيد";
 "history.sessions.empty" = "لا توجد جلسات مسجلة بعد";
 "history.sessions.empty.filtered" = "لا توجد جلسات في هذا التاريخ";
 "history.sessions.duration" = "المدة: %@";
@@ -41,11 +52,7 @@
 "history.sessions.a11y" = "جلسة %@، %@، %d من %d، المدة %@";
 
 "history.state.active" = "نشط";
-"history.state.paused" = "متوقف مؤقتاً";
+"history.state.paused" = "متوقف مؤقتًا";
 "history.state.completed" = "مكتمل";
 "history.state.ended" = "منتهٍ";
 "history.state.timeExpired" = "انتهى الوقت";
-
-"history.duration.hours" = "%d س";
-"history.duration.hoursMinutes" = "%d س %d د";
-"history.duration.minutes" = "%d د";

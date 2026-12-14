@@ -3,13 +3,15 @@ import SwiftUI
 /// Root content of the macOS MenuBarExtra popover (width 360, adaptive height up to ~620 with scroll).
 struct PopoverRootView: View {
     @EnvironmentObject private var env: AppEnvironment
+    var initialShowHelp: Bool = false
 
     var body: some View {
         PopoverContentView(
             env: env,
             coordinator: env.coordinator,
             settings: env.settings,
-            notifications: env.notifications
+            notifications: env.notifications,
+            initialShowHelp: initialShowHelp
         )
     }
 }
@@ -25,9 +27,25 @@ private struct PopoverContentView: View {
     @State private var draftPlan: Plan?
     @State private var allowFrequentConfirmed: Bool = false
     @State private var showManualCounter: Bool = false
+    @State private var showHelp: Bool
     @State private var configuringNewSession: Bool = false
     @State private var showEndConfirmation: Bool = false
-    @State private var localErrorMessage: String?
+    @State private var localCoordinatorError: CoordinatorError?
+    @State private var localFallbackErrorKey: String?
+
+    init(
+        env: AppEnvironment,
+        coordinator: SessionCoordinator,
+        settings: SettingsStore,
+        notifications: NotificationService,
+        initialShowHelp: Bool = false
+    ) {
+        self.env = env
+        self.coordinator = coordinator
+        self.settings = settings
+        self.notifications = notifications
+        self._showHelp = State(initialValue: initialShowHelp)
+    }
 
     private let durationChoicesHours: [Int] = [2, 4, 6, 8, 12]
     private let batchChoices: [Int] = [1, 5, 10]
@@ -77,6 +95,10 @@ private struct PopoverContentView: View {
 
             AdaptiveScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                    if showHelp {
+                        helpSectionCard
+                    }
+
                     bannersSection
                     progressSection
 
@@ -93,7 +115,9 @@ private struct PopoverContentView: View {
                     }
 
                     if showManualCounter {
-                        ManualCounterView {
+                        ManualCounterView(
+                            enableShortcut: liveActionableReminder == nil || !settings.doneShortcutEnabled
+                        ) {
                             showManualCounter = false
                         }
                     }
@@ -228,27 +252,40 @@ private struct PopoverContentView: View {
             routineOfferBanner
         }
 
-        if let errorText = currentErrorText {
+        if let error = currentBannerError {
             bannerCard(
                 icon: "exclamationmark.triangle.fill",
                 tint: DS.destructive,
-                title: L10n.t("banner.error.title", "Popover"),
-                message: errorText
+                title: error.title,
+                message: error.message
             ) {
                 Button(L10n.t("banner.routine.dismiss", "Popover")) {
-                    localErrorMessage = nil
+                    localCoordinatorError = nil
+                    localFallbackErrorKey = nil
                     env.clearError()
+                    coordinator.clearError()
                 }
                 .buttonStyle(SecondaryButtonStyle())
             }
         }
     }
 
-    private var currentErrorText: String? {
-        if let localErrorMessage { return localErrorMessage }
-        if let envError = env.errorMessage, !envError.isEmpty { return envError }
+    private var currentBannerError: (title: String, message: String)? {
+        if let err = localCoordinatorError {
+            return (UIFormat.coordinatorErrorTitle(err), UIFormat.coordinatorErrorMessage(err))
+        }
+        if let key = localFallbackErrorKey {
+            let titleKey = key == "banner.error.generic" ? "banner.error.title" : "banner.error.actionTitle"
+            return (L10n.t(titleKey, "Popover"), L10n.t(key, "Popover"))
+        }
         if let err = coordinator.lastError {
-            return UIFormat.coordinatorErrorMessage(err)
+            return (UIFormat.coordinatorErrorTitle(err), UIFormat.coordinatorErrorMessage(err))
+        }
+        if let envError = env.errorMessage, !envError.isEmpty {
+            if envError == L10n.t("error.session_already_active", "Common") {
+                return (L10n.t("banner.error.actionTitle", "Popover"), L10n.t("banner.error.alreadyActive", "Popover"))
+            }
+            return (L10n.t("banner.error.title", "Popover"), L10n.t("banner.error.generic", "Popover"))
         }
         return nil
     }
@@ -439,8 +476,17 @@ private struct PopoverContentView: View {
                 ? UIFormat.pauseReasonsSummary(state.session.pauseReasons)
                 : nil
 
+            let caption: String
+            if isSessionToday(state.session) {
+                caption = L10n.t("progress.caption.today", "Popover")
+            } else if state.session.state.isFinished {
+                caption = L10n.t("progress.caption.lastSession", "Popover")
+            } else {
+                caption = L10n.t("progress.caption.current", "Popover")
+            }
+
             return ProgressMetrics(
-                caption: L10n.t("progress.caption.today", "Popover"),
+                caption: caption,
                 primaryNumber: completed,
                 completed: completed,
                 total: total,
@@ -711,7 +757,7 @@ private struct PopoverContentView: View {
             VStack(spacing: DS.Spacing.sm) {
                 if isPaused {
                     Button {
-                        localErrorMessage = nil
+                        clearLocalError()
                         coordinator.resumeByUser(notificationsAuthorized: isNotificationsAuthorized)
                     } label: {
                         HStack(spacing: DS.Spacing.xs) {
@@ -732,7 +778,7 @@ private struct PopoverContentView: View {
                     }
                 } else {
                     Button {
-                        localErrorMessage = nil
+                        clearLocalError()
                         coordinator.pauseByUser()
                     } label: {
                         HStack(spacing: DS.Spacing.xs) {
@@ -858,7 +904,7 @@ private struct PopoverContentView: View {
                         L10n.t(
                             "progress.plannedSummary",
                             "Popover",
-                            "\(remainingBatches)",
+                            UIFormat.reminderCount(remainingBatches),
                             Fmt.duration(state.session.remainingActiveSeconds)
                         )
                     )
@@ -913,7 +959,7 @@ private struct PopoverContentView: View {
             DSCard(padding: DS.Spacing.lg, cornerRadius: DS.Radius.md, fill: DS.tintedCard) {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        Text(L10n.t("completed.title", "Popover"))
+                        Text(L10n.t(isSessionToday(state.session) ? "completed.title" : "completed.title.past", "Popover"))
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(DS.primaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1014,37 +1060,110 @@ private struct PopoverContentView: View {
         }
     }
 
-    // MARK: - Footer
+    // MARK: - In-Popover Help
 
-    private var footerView: some View {
-        HStack(spacing: DS.Spacing.xs) {
-            Text(L10n.t("footer.version", "Popover"))
-                .font(DS.Font.meta)
-                .foregroundStyle(DS.secondaryText)
-                .lineLimit(1)
+    private var helpSectionCard: some View {
+        let bullets: [String] = [
+            L10n.t("help.bullet.reminders", "Popover"),
+            L10n.t("help.bullet.actions", "Popover"),
+            L10n.t("help.bullet.pause", "Popover"),
+            L10n.t("help.bullet.privacy", "Popover"),
+            L10n.t("help.bullet.notifications", "Popover"),
+            L10n.t("help.bullet.quit", "Popover")
+        ]
 
-            Spacer(minLength: DS.Spacing.xs)
+        return DSCard(padding: DS.Spacing.md, cornerRadius: DS.Radius.md, fill: DS.card) {
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                HStack(spacing: DS.Spacing.sm) {
+                    Image(systemName: "questionmark.circle")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(DS.accent)
+                        .accessibilityHidden(true)
 
-            HStack(spacing: 6) {
-                footerLink(L10n.t("footer.manual", "Popover")) {
-                    showManualCounter.toggle()
+                    Text(L10n.t("help.title", "Popover"))
+                        .font(DS.Font.bodyMedium)
+                        .foregroundStyle(DS.primaryText)
+
+                    Spacer()
+
+                    Button {
+                        showHelp = false
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(DS.secondaryText)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.t("help.close", "Popover"))
                 }
-                footerDot
-                footerLink(L10n.t("footer.history", "Popover")) {
-                    env.openMain(.history)
-                }
-                footerDot
-                footerLink(L10n.t("footer.settings", "Popover")) {
-                    env.openMain(.settings)
-                }
-                footerDot
-                footerLink(L10n.t("footer.quit", "Popover")) {
-                    env.quit()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(bullets.enumerated()), id: \.offset) { _, bullet in
+                        HStack(alignment: .top, spacing: DS.Spacing.xs) {
+                            Text("•")
+                                .font(DS.Font.meta)
+                                .foregroundStyle(DS.accent)
+                                .accessibilityHidden(true)
+                            Text(bullet)
+                                .font(DS.Font.meta)
+                                .foregroundStyle(DS.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
             }
-            .environment(\.layoutDirection, settings.layoutDirection)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    // MARK: - Footer
+
+    private var appVersion: String {
+        if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+           !version.isEmpty {
+            return version
+        }
+        return "1.0"
+    }
+
+    private var footerView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: DS.Spacing.xs) {
+                HStack(spacing: 6) {
+                    footerLink(L10n.t("footer.manual", "Popover")) {
+                        showHelp = false
+                        showManualCounter.toggle()
+                    }
+                    footerDot
+                    footerLink(L10n.t("footer.history", "Popover")) {
+                        env.openMain(.history)
+                    }
+                    footerDot
+                    footerLink(L10n.t("footer.settings", "Popover")) {
+                        env.openMain(.settings)
+                    }
+                }
+
+                Spacer(minLength: DS.Spacing.xs)
+
+                HStack(spacing: 6) {
+                    footerLink(L10n.t("footer.help", "Popover")) {
+                        showHelp.toggle()
+                    }
+                    footerDot
+                    footerLink(L10n.t("footer.quit", "Popover")) {
+                        env.quit()
+                    }
+                }
+            }
+
+            Text(L10n.t("footer.version", "Popover", appVersion))
+                .font(.system(size: 10.5, weight: .regular))
+                .foregroundStyle(DS.secondaryText.opacity(0.8))
+                .lineLimit(1)
+        }
     }
 
     private var footerDot: some View {
@@ -1066,17 +1185,33 @@ private struct PopoverContentView: View {
 
     // MARK: - Actions & Helpers
 
+    private func clearLocalError() {
+        localCoordinatorError = nil
+        localFallbackErrorKey = nil
+    }
+
+    private func isSessionToday(_ session: Session) -> Bool {
+        let targetDate: Date = session.state.isFinished
+            ? (session.endedAt ?? session.startedAt)
+            : session.startedAt
+        #if SNAPSHOT
+        return Calendar.current.isDate(targetDate, inSameDayAs: snapshotNow)
+        #else
+        return Calendar.current.isDateInToday(targetDate)
+        #endif
+    }
+
     private func updateDraftPlan(_ mutate: (inout Plan) -> Void) {
         var updated = currentPlan
         mutate(&updated)
         draftPlan = updated
         allowFrequentConfirmed = false
-        localErrorMessage = nil
+        clearLocalError()
         env.rememberLastPlan(updated)
     }
 
     private func handleStartTapped() {
-        localErrorMessage = nil
+        clearLocalError()
         if notifications.authorization == .denied {
             return
         }
@@ -1099,11 +1234,13 @@ private struct PopoverContentView: View {
             try coordinator.start(plan: plan, presetId: nil, allowFrequent: allowFrequentConfirmed)
             configuringNewSession = false
             allowFrequentConfirmed = false
-            localErrorMessage = nil
+            clearLocalError()
         } catch let err as CoordinatorError {
-            localErrorMessage = UIFormat.coordinatorErrorMessage(err)
+            localCoordinatorError = err
+            localFallbackErrorKey = nil
         } catch {
-            localErrorMessage = L10n.t("banner.error.invalidPlan", "Popover")
+            localCoordinatorError = nil
+            localFallbackErrorKey = "banner.error.invalidPlan"
         }
     }
 
@@ -1133,11 +1270,13 @@ private struct PopoverContentView: View {
             env.routine = try? env.repository.loadRoutine()
             env.routineOffer = .none
             configuringNewSession = false
-            localErrorMessage = nil
+            clearLocalError()
         } catch let err as CoordinatorError {
-            localErrorMessage = UIFormat.coordinatorErrorMessage(err)
+            localCoordinatorError = err
+            localFallbackErrorKey = nil
         } catch {
-            localErrorMessage = L10n.t("banner.error.generic", "Popover")
+            localCoordinatorError = nil
+            localFallbackErrorKey = "banner.error.generic"
         }
     }
 

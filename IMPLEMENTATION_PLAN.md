@@ -50,8 +50,8 @@ with the installed tools:
   default.
 
 ## Milestones
-1. Contract, models and the pure engine with tests. **(in progress, before Xcode)**
-2. Coordinator, quiet hours, routine, stats and fakes, with tests. **(before Xcode)**
+1. Contract, models and the pure engine with tests. **(done)**
+2. Coordinator, quiet hours, routine, stats and fakes, with tests. **(done)**
 3. Build script, JSON repository, service adapters and app shell; baseline build, launch and tests.
 4. UI: design system, popover, plan editor, onboarding, manual counter, history, presets, settings,
    localization (ar, en).

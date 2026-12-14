@@ -18,11 +18,14 @@ struct PresetsView: View {
 
     @ObservedObject var coordinator: SessionCoordinator
     @ObservedObject var settings: SettingsStore
+    @ObservedObject var notifications: NotificationService
 
     @State private var activeSheet: PresetEditorSheet?
     @State private var presetPendingDelete: Preset?
     @State private var presetPendingFrequentStart: Preset?
     @State private var errorMessage: String?
+    @State private var showNotificationsDeniedNotice: Bool = false
+    @State private var isRequestingNotificationAuth: Bool = false
 
     private let columns = [
         GridItem(.flexible(), spacing: DS.Spacing.md),
@@ -42,6 +45,10 @@ struct PresetsView: View {
                 headerSection
                 noteCard
 
+                if notifications.authorization == .denied || showNotificationsDeniedNotice {
+                    notificationsDeniedCard
+                }
+
                 if hasUnfinishedSession {
                     activeSessionNoticeCard
                 }
@@ -54,6 +61,16 @@ struct PresetsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(DS.background)
+        .onAppear {
+            #if !SNAPSHOT
+            notifications.refreshAuthorization()
+            #endif
+        }
+        .onChange(of: notifications.authorization) { _, newAuth in
+            if newAuth == .authorized || newAuth == .provisional {
+                showNotificationsDeniedNotice = false
+            }
+        }
         .sheet(item: $activeSheet) { sheet in
             Group {
                 switch sheet {
@@ -171,6 +188,39 @@ struct PresetsView: View {
         )
     }
 
+    private var notificationsDeniedCard: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous)
+
+        return HStack(alignment: .center, spacing: DS.Spacing.md) {
+            Image(systemName: "bell.slash.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(DS.warningText)
+                .accessibilityHidden(true)
+
+            Text(L10n.t("presets.notificationsDenied.message", "Presets"))
+                .font(DS.Font.meta)
+                .foregroundStyle(DS.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+
+            Spacer(minLength: DS.Spacing.sm)
+
+            Button(L10n.t("presets.notificationsDenied.openSettings", "Presets")) {
+                notifications.openSystemSettings()
+            }
+            .buttonStyle(SecondaryButtonStyle())
+        }
+        .padding(.vertical, DS.Spacing.sm)
+        .padding(.horizontal, DS.Spacing.md)
+        .background(DS.card, in: shape)
+        .overlay(
+            shape.strokeBorder(
+                DS.warning.opacity(0.55),
+                lineWidth: DS.borderWidth(for: contrast)
+            )
+        )
+    }
+
     private var activeSessionNoticeCard: some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous)
 
@@ -207,26 +257,37 @@ struct PresetsView: View {
 
     private func presetCard(_ preset: Preset) -> some View {
         let preview = PlanMath.preview(preset.plan, allowFrequent: true)
+        let title = localizedPresetLabel(preset)
         let caption = presetCaption(preset)
-        let arabicTitle = presetArabicName(preset)
-        let durationText = formatDuration(preset.plan.durationSeconds)
+        let durationText = Fmt.duration(preset.plan.durationSeconds)
         let modeBatchText = formatModeAndBatch(preset.plan)
+        let startBlockedByDenied = notifications.authorization == .denied
+        let startDisabled = hasUnfinishedSession || startBlockedByDenied || isRequestingNotificationAuth
+        let startHint: String = {
+            if startBlockedByDenied {
+                return L10n.t("presets.notificationsDenied.hint", "Presets")
+            }
+            if hasUnfinishedSession {
+                return L10n.t("presets.startDisabledHint", "Presets")
+            }
+            return ""
+        }()
 
         return DSCard(padding: DS.Spacing.lg, fill: DS.card) {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                // Top caption + Arabic name
+                // Card title + subtle category caption
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-                    SectionCaption(caption)
-                        .lineLimit(1)
+                    Text(title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(DS.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
 
                     Spacer(minLength: DS.Spacing.xs)
 
-                    if let arabicTitle, arabicTitle.caseInsensitiveCompare(caption) != .orderedSame {
-                        Text(arabicTitle)
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(DS.primaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .multilineTextAlignment(.trailing)
+                    if caption.caseInsensitiveCompare(title) != .orderedSame {
+                        SectionCaption(caption)
+                            .lineLimit(1)
                     }
                 }
 
@@ -237,7 +298,7 @@ struct PresetsView: View {
                             .font(DS.Font.counter(26, weight: .bold))
                             .foregroundStyle(DS.primaryText)
 
-                        Text(L10n.t("presets.recitations.unit", "Presets"))
+                        Text(recitationUnit(for: preview.total))
                             .font(DS.Font.body)
                             .foregroundStyle(DS.secondaryText)
                     }
@@ -272,12 +333,12 @@ struct PresetsView: View {
                                 DS.accentFill,
                                 in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                             )
-                            .opacity(hasUnfinishedSession ? 0.45 : 1.0)
+                            .opacity(startDisabled ? 0.45 : 1.0)
                     }
                     .buttonStyle(.plain)
-                    .disabled(hasUnfinishedSession)
-                    .help(hasUnfinishedSession ? L10n.t("presets.startDisabledHint", "Presets") : "")
-                    .accessibilityHint(hasUnfinishedSession ? L10n.t("presets.startDisabledHint", "Presets") : "")
+                    .disabled(startDisabled)
+                    .help(startHint)
+                    .accessibilityHint(startHint)
 
                     Spacer(minLength: 0)
 
@@ -346,7 +407,7 @@ struct PresetsView: View {
                     Spacer()
                     Image(systemName: "plus.circle")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(DS.accent)
+                        .foregroundStyle(DS.accentText)
                 }
 
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
@@ -500,7 +561,23 @@ struct PresetsView: View {
 
     // MARK: - Actions & Helpers
 
+    private static let seededPresetIDs: Set<UUID> = [
+        UUID(uuidString: "00000000-0000-4000-8001-000000000001")!,
+        UUID(uuidString: "00000000-0000-4000-8001-000000000002")!,
+        UUID(uuidString: "00000000-0000-4000-8001-000000000003")!,
+    ]
+
+    private static let reservedPresetKeys: Set<String> = ["morning", "work", "evening"]
+
+    private func isSeededPresetKey(_ preset: Preset) -> Bool {
+        Self.seededPresetIDs.contains(preset.id) && Self.reservedPresetKeys.contains(preset.name)
+    }
+
     private func requestStart(_ preset: Preset) {
+        if notifications.authorization == .denied {
+            showNotificationsDeniedNotice = true
+            return
+        }
         let preview = PlanMath.preview(preset.plan, allowFrequent: false)
         if preview.errors.contains(.intervalTooShort) {
             let frequentPreview = PlanMath.preview(preset.plan, allowFrequent: true)
@@ -513,6 +590,29 @@ struct PresetsView: View {
     }
 
     private func startPreset(_ preset: Preset, allowFrequent: Bool) {
+        guard !isRequestingNotificationAuth else { return }
+        if notifications.authorization == .denied {
+            showNotificationsDeniedNotice = true
+            return
+        }
+        if notifications.authorization == .notDetermined {
+            isRequestingNotificationAuth = true
+            Task { @MainActor in
+                defer { isRequestingNotificationAuth = false }
+                let granted = await env.notifications.requestAuthorization()
+                if granted && env.notifications.authorization != .denied {
+                    showNotificationsDeniedNotice = false
+                    performStartPreset(preset, allowFrequent: allowFrequent)
+                } else {
+                    showNotificationsDeniedNotice = true
+                }
+            }
+            return
+        }
+        performStartPreset(preset, allowFrequent: allowFrequent)
+    }
+
+    private func performStartPreset(_ preset: Preset, allowFrequent: Bool) {
         do {
             try env.coordinator.start(plan: preset.plan, presetId: preset.id, allowFrequent: allowFrequent)
             env.rememberLastPlan(preset.plan)
@@ -522,6 +622,8 @@ struct PresetsView: View {
                 errorMessage = L10n.t("presets.error.sessionActive", "Presets")
             case .invalidPlan:
                 errorMessage = L10n.t("presets.error.invalidPlan", "Presets")
+            case .persistenceFailed:
+                errorMessage = L10n.t("presets.error.persistence", "Presets")
             default:
                 errorMessage = L10n.t("presets.error.generic", "Presets")
             }
@@ -535,17 +637,19 @@ struct PresetsView: View {
         return L10n.t("presets.delete.title", "Presets", localizedPresetLabel(preset))
     }
 
-    /// Resolves display name via `env.displayName(ofPreset:)`, falling back to `Presets.strings`
-    /// if `Common.strings` does not yet define `"preset.<name>"`.
+    /// Resolves display name via `env.displayName(ofPreset:)` only for seeded presets whose name
+    /// matches a reserved key (`morning`, `work`, `evening`); custom presets are shown verbatim.
     private func localizedPresetLabel(_ preset: Preset) -> String {
-        let fromEnv = env.displayName(ofPreset: preset)
-        if fromEnv == "preset.\(preset.name)" {
-            return L10n.t("preset.\(preset.name)", "Presets")
+        guard isSeededPresetKey(preset) else {
+            return preset.name
         }
-        return fromEnv
+        return env.displayName(ofPreset: preset)
     }
 
     private func presetCaption(_ preset: Preset) -> String {
+        guard isSeededPresetKey(preset) else {
+            return L10n.t("preset.caption.custom", "Presets")
+        }
         switch preset.name {
         case "morning":
             return L10n.t("preset.caption.morning", "Presets")
@@ -554,40 +658,23 @@ struct PresetsView: View {
         case "evening":
             return L10n.t("preset.caption.evening", "Presets")
         default:
-            return localizedPresetLabel(preset).uppercased()
+            return L10n.t("preset.caption.custom", "Presets")
         }
     }
 
-    private func presetArabicName(_ preset: Preset) -> String? {
-        switch preset.name {
-        case "morning":
-            return "ورد الصباح"
-        case "work":
-            return "ورد الشغل"
-        case "evening":
-            return "ورد المساء"
-        default:
-            return preset.name
+    private func recitationUnit(for count: Int) -> String {
+        let absCount = abs(count)
+        if absCount == 1 {
+            return L10n.t("presets.recitations.unit.one", "Presets")
         }
-    }
-
-    private func formatDuration(_ seconds: TimeInterval) -> String {
-        let totalMinutes = max(1, Int((seconds / 60).rounded()))
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        if hours > 0 && minutes == 0 {
-            if hours == 1 {
-                return L10n.t("presets.duration.hourOne", "Presets")
-            } else if hours == 2 {
-                return L10n.t("presets.duration.hourTwo", "Presets")
-            } else {
-                return L10n.t("presets.duration.hours", "Presets", hours)
-            }
-        } else if hours > 0 {
-            return L10n.t("presets.duration.hoursMinutes", "Presets", hours, minutes)
-        } else {
-            return L10n.t("presets.duration.minutes", "Presets", minutes)
+        let mod100 = absCount % 100
+        if mod100 >= 3 && mod100 <= 10 {
+            return L10n.t("presets.recitations.unit.few", "Presets")
         }
+        if mod100 >= 11 && mod100 <= 99 {
+            return L10n.t("presets.recitations.unit.many", "Presets")
+        }
+        return L10n.t("presets.recitations.unit.other", "Presets")
     }
 
     private func formatModeAndBatch(_ plan: Plan) -> String {

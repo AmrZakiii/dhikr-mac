@@ -44,19 +44,6 @@ enum UIFormat {
         return L10n.t(key, "Popover", "\(n)")
     }
 
-    static func minutesPhrase(_ minutes: Int) -> String {
-        let m = max(1, minutes)
-        let key: String
-        switch m {
-        case 1: key = "unit.minutes.one"
-        case 2: key = "unit.minutes.two"
-        case 3...10: key = "unit.minutes.few"
-        case 11...99: key = "unit.minutes.many"
-        default: key = "unit.minutes.other"
-        }
-        return L10n.t(key, "Popover", "\(m)")
-    }
-
     static func pauseReasonLabel(_ reason: PauseReason) -> String {
         switch reason {
         case .manual: return L10n.t("pause.reason.manual", "Popover")
@@ -92,6 +79,15 @@ enum UIFormat {
         case .completed: return DS.accent
         case .ended: return DS.secondaryText
         case .timeExpired: return DS.warning
+        }
+    }
+
+    static func coordinatorErrorTitle(_ error: CoordinatorError) -> String {
+        switch error {
+        case .persistenceFailed:
+            return L10n.t("banner.error.title", "Popover")
+        case .sessionAlreadyActive, .noSession, .staleAction, .invalidPlan:
+            return L10n.t("banner.error.actionTitle", "Popover")
         }
     }
 

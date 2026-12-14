@@ -107,7 +107,7 @@ final class AppEnvironment: ObservableObject {
             phrases = p.sorted { $0.sortOrder < $1.sortOrder }
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = Self.localizedError(error, fallbackKey: "error.persistence_failed")
         }
     }
 
@@ -130,7 +130,7 @@ final class AppEnvironment: ObservableObject {
             errorMessage = nil
             return p
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = Self.localizedError(error, fallbackKey: "error.persistence_failed")
             throw error
         }
     }
@@ -145,7 +145,7 @@ final class AppEnvironment: ObservableObject {
             presets = try repository.loadPresets()
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = Self.localizedError(error, fallbackKey: "error.persistence_failed")
         }
     }
 
@@ -157,7 +157,7 @@ final class AppEnvironment: ObservableObject {
             wakeTimer?.refreshRoutineSchedule()
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = Self.localizedError(error, fallbackKey: "error.persistence_failed")
         }
     }
 
@@ -185,7 +185,7 @@ final class AppEnvironment: ObservableObject {
             }
             wakeTimer?.refreshRoutineSchedule()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = Self.localizedError(error, fallbackKey: "error.persistence_failed")
         }
     }
 
@@ -213,10 +213,12 @@ final class AppEnvironment: ObservableObject {
 
     func resetAllData() throws {
         try repository.deleteAllData()
+        settings.lastPlan = nil
         coordinator.resetAfterDataDeletion()
         reloadMetadata()
         routineOffer = .none
         errorMessage = nil
+        objectWillChange.send()
     }
 
     func displayName(ofPreset p: Preset) -> String {
@@ -288,6 +290,11 @@ final class AppEnvironment: ObservableObject {
         errorMessage = nil
     }
 
+    func clearErrors() {
+        errorMessage = nil
+        coordinator.clearError()
+    }
+
     // MARK: - Private
 
     private var resolvedWindowManager: WindowManager {
@@ -300,7 +307,7 @@ final class AppEnvironment: ObservableObject {
             presets = try repository.loadPresets()
             routine = try repository.loadRoutine()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = Self.localizedError(error, fallbackKey: "error.persistence_failed")
         }
     }
 
@@ -346,9 +353,19 @@ final class AppEnvironment: ObservableObject {
             }
             routineOffer = .none
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = Self.localizedError(error, fallbackKey: "error.unexpected")
             routineOffer = .none
         }
+    }
+
+    private static func localizedError(_ error: Error, fallbackKey: String) -> String {
+        if let coordinatorError = error as? CoordinatorError {
+            return localizedCoordinatorError(coordinatorError)
+        }
+        if let planError = error as? PlanError {
+            return localizedPlanError(planError)
+        }
+        return L10n.t(fallbackKey, "Common")
     }
 
     private static func localizedCoordinatorError(_ error: CoordinatorError) -> String {
@@ -359,25 +376,29 @@ final class AppEnvironment: ObservableObject {
             return L10n.t("error.no_session", "Common")
         case .staleAction:
             return L10n.t("error.stale_action", "Common")
-        case .persistenceFailed(let message):
-            return L10n.t("error.persistence_failed", "Common", message)
+        case .persistenceFailed:
+            return L10n.t("error.persistence_failed", "Common")
         case .invalidPlan(let planError):
-            switch planError {
-            case .noPositiveTarget:
-                return L10n.t("error.plan.no_positive_target", "Common")
-            case .negativeTarget:
-                return L10n.t("error.plan.negative_target", "Common")
-            case .invalidDuration:
-                return L10n.t("error.plan.invalid_duration", "Common")
-            case .invalidBatchSize:
-                return L10n.t("error.plan.invalid_batch_size", "Common")
-            case .emptyPhrase:
-                return L10n.t("error.plan.empty_phrase", "Common")
-            case .intervalTooShort:
-                return L10n.t("error.plan.interval_too_short", "Common")
-            case .targetBelowConfirmed:
-                return L10n.t("error.plan.target_below_confirmed", "Common")
-            }
+            return localizedPlanError(planError)
+        }
+    }
+
+    private static func localizedPlanError(_ planError: PlanError) -> String {
+        switch planError {
+        case .noPositiveTarget:
+            return L10n.t("error.plan.no_positive_target", "Common")
+        case .negativeTarget:
+            return L10n.t("error.plan.negative_target", "Common")
+        case .invalidDuration:
+            return L10n.t("error.plan.invalid_duration", "Common")
+        case .invalidBatchSize:
+            return L10n.t("error.plan.invalid_batch_size", "Common")
+        case .emptyPhrase:
+            return L10n.t("error.plan.empty_phrase", "Common")
+        case .intervalTooShort:
+            return L10n.t("error.plan.interval_too_short", "Common")
+        case .targetBelowConfirmed:
+            return L10n.t("error.plan.target_below_confirmed", "Common")
         }
     }
 }

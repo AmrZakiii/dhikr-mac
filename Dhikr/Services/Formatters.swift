@@ -98,6 +98,7 @@ enum Fmt {
             timeFormatters[lang] = created
             formatter = created
         }
+        formatter.timeZone = .current
         return formatter.string(from: date)
     }
 

@@ -1,6 +1,6 @@
 /* Header */
 "header.title" = "ذِكْر";
-"header.tagline" = "وَاذْكُرْ رَبَّكَ كَثِيرًا";
+"header.tagline" = "وَاذْكُر رَّبَّكَ كَثِيرًا";
 "header.settings" = "الإعدادات";
 
 /* Banners */
@@ -23,6 +23,7 @@
 "banner.recovery.body" = "استأنف الورد عندما تكون مستعدًا للمتابعة.";
 
 "banner.error.title" = "تعذّر حفظ البيانات";
+"banner.error.actionTitle" = "تعذّر تنفيذ الإجراء";
 "banner.error.generic" = "حدث خطأ أثناء حفظ التغييرات. حاول مرة أخرى.";
 "banner.error.alreadyActive" = "يوجد ورد قائم بالفعل.";
 "banner.error.noSession" = "لا يوجد ورد نشط حاليًا.";
@@ -31,9 +32,11 @@
 
 /* Progress card */
 "progress.caption.today" = "ورد اليوم";
+"progress.caption.lastSession" = "آخر ورد";
+"progress.caption.current" = "الورد الحالي";
 "progress.caption.ready" = "الخطة الجاهزة";
 "progress.remaining" = "المتبقي: %@";
-"progress.plannedSummary" = "%@ إشعارًا خلال %@";
+"progress.plannedSummary" = "%@ خلال %@";
 "progress.ring.accessibility" = "نسبة الإنجاز %@، مكتمل %@ من %@";
 
 "count.dhikr.zero" = "0 ذكر";
@@ -65,7 +68,6 @@
 "pending.snoozed.caption" = "تذكير مؤجّل";
 "pending.snoozed.until" = "مؤجّل حتى %@";
 "pending.done" = "تم الذكر";
-"pending.snooze" = "بعد %@";
 "pending.skip" = "تخطي";
 
 /* Idle quick configuration */
@@ -79,7 +81,7 @@
 "idle.start" = "ابدأ الورد";
 "idle.start.deniedHint" = "فعّل الإشعارات أولًا لبدء الورد، أو استخدم العداد اليدوي أدناه.";
 "idle.customize" = "تخصيص الخطة…";
-"idle.duration.hourShort" = "%@h";
+"idle.duration.hourShort" = "%@ س";
 
 "count.reminder.zero" = "0 إشعار";
 "count.reminder.one" = "إشعار واحد";
@@ -95,7 +97,7 @@
 "active.next.after" = "بعد %@";
 "active.next.soon" = "بعد أقل من دقيقة";
 "active.next.at" = "الساعة %@";
-"active.next.intervalAndBatches" = "كل %@ · %@ متبقية";
+"active.next.intervalAndBatches" = "كل %@ · المتبقي: %@";
 "active.track.onTrack" = "ضمن الوقت";
 "active.track.behind" = "قد ينتهي قبل الإكمال";
 "active.pause" = "إيقاف مؤقت";
@@ -111,6 +113,7 @@
 
 /* Completed state */
 "completed.title" = "الحمد لله، أكملت وردك اليوم";
+"completed.title.past" = "الحمد لله، أكملت آخر ورد";
 "completed.summary" = "أتممت %@ في هذا الورد.";
 "completed.startNew" = "بدء ورد جديد";
 
@@ -127,11 +130,22 @@
 "expired.finish" = "إنهاء بما تم";
 
 /* Footer */
-"footer.version" = "Dhikr · v1.0";
+"footer.version" = "ذِكْر · الإصدار %@";
 "footer.manual" = "عداد يدوي";
 "footer.history" = "السجل";
 "footer.settings" = "الإعدادات";
+"footer.help" = "مساعدة";
 "footer.quit" = "إنهاء";
+
+/* Help */
+"help.title" = "مساعدة سريعة";
+"help.close" = "إغلاق";
+"help.bullet.reminders" = "تُوزَّع التذكيرات بالتساوي على مدة الورد النشطة؛ تذكير واحد هادئ في كل موعد.";
+"help.bullet.actions" = "اضغط «تم الذكر» (أو ⌘↩) لتسجيل الذكر بعد ترديده، أو «تأجيل» لإعادة التذكير لاحقًا.";
+"help.bullet.pause" = "يمكنك الإيقاف المؤقت والاستئناف في أي وقت؛ لا يُحتسب وقت التوقف أو سكون الجهاز من مدة الورد.";
+"help.bullet.privacy" = "يعمل «ذِكْر» بالكامل دون إنترنت أو حساب، وتُحفظ بياناتك محليًا على جهازك فقط.";
+"help.bullet.notifications" = "إذا لم تصلك التذكيرات، تحقّق من إذن الإشعارات في «إعدادات النظام ← الإشعارات ← ذِكْر».";
+"help.bullet.quit" = "عند إنهاء التطبيق يُوقَف الورد النشط مؤقتًا تلقائيًا لتتمكن من استئنافه عند فتحه مجددًا.";
 
 /* Manual counter */
 "manual.title" = "عداد يدوي";
@@ -147,11 +161,6 @@
 "manual.invalidCount" = "أدخل عددًا صحيحًا أكبر من صفر.";
 "manual.noRemaining" = "اكتمل هذا الذكر بالفعل في الورد الحالي.";
 "manual.noPhrases" = "لا توجد أذكار متاحة للتسجيل.";
-"manual.shortcutHint" = "اختصار تأكيد التذكير: ⌘↩";
-
-/* Time unit helpers */
-"unit.minutes.one" = "دقيقة واحدة";
-"unit.minutes.two" = "دقيقتين";
-"unit.minutes.few" = "%@ دقائق";
-"unit.minutes.many" = "%@ دقيقة";
-"unit.minutes.other" = "%@ دقيقة";
+"manual.shortcutHint" = "⌘↩ للتسجيل";
+"manual.decrease" = "إنقاص العدد";
+"manual.increase" = "زيادة العدد";

@@ -6,6 +6,12 @@
 "main.tab.settings" = "الإعدادات";
 "main.window.title" = "ذِكْر";
 
+/* Shared Control Accessibility */
+"a11y.decrease" = "تقليل";
+"a11y.increase" = "زيادة";
+"a11y.toggle.on" = "مفعّل";
+"a11y.toggle.off" = "متوقف";
+
 "settings.title" = "الإعدادات";
 "settings.section.general" = "عام";
 "settings.section.reminders" = "الإشعارات والتذكير";
@@ -30,9 +36,10 @@
 "settings.loginItem" = "التشغيل عند تسجيل الدخول";
 "settings.loginItem.enabled" = "مفعّل";
 "settings.loginItem.disabled" = "متوقف · اختياري";
-"settings.loginItem.requiresApproval" = "يتطلب الموافقة في إعدادات النظام";
+"settings.loginItem.requiresApproval" = "يتطلب الموافقة في إعدادات النظام ← عام ← عناصر تسجيل الدخول.";
 "settings.loginItem.unavailable" = "غير متاح في هذه النسخة";
 "settings.loginItem.openSettings" = "فتح عناصر تسجيل الدخول";
+"settings.loginItem.error" = "تعذّر تحديث خيار التشغيل عند تسجيل الدخول. يمكنك تعديله من إعدادات النظام ← عناصر تسجيل الدخول.";
 
 "settings.notifications" = "إذن الإشعارات";
 "settings.notifications.authorized" = "مسموح";
@@ -42,40 +49,44 @@
 "settings.notifications.allow" = "السماح بالإشعارات";
 "settings.notifications.openSettings" = "فتح إعدادات النظام";
 "settings.notifications.sendTest" = "إرسال إشعار تجريبي";
-"settings.notifications.testFootnote" = "الإشعار التجريبي للمعاينة فقط ولا يُحتسب أبداً ضمن وردك أو سجلك.";
+"settings.notifications.testFailed" = "تعذّر إرسال الإشعار التجريبي. تحقق من إذن الإشعارات في إعدادات النظام.";
+"settings.notifications.deliveryError" = "تعذّر جدولة آخر إشعار تذكير. يرجى التحقق من إعدادات الإشعارات في النظام.";
+"settings.notifications.testFootnote" = "الإشعار التجريبي للمعاينة فقط ولا يُحتسب أبدًا ضمن وردك أو سجلك.";
 
 "settings.sound.silent" = "إشعارات صامتة";
 "settings.sound.silentFootnote" = "تصل الإشعارات دون صوت، مع احترام إعدادات النظام والتركيز.";
 
 "settings.snooze" = "مدة الغفوة";
-"settings.snooze.minutes" = "%d د";
 
 "settings.autoPause" = "إيقاف مؤقت تلقائي";
-"settings.autoPause.footnote" = "يجمّد وقت الورد تلقائياً عند سكون الجهاز أو قفل الجلسة.";
+"settings.autoPause.footnote" = "يجمّد وقت الورد تلقائيًا عند سكون الجهاز أو قفل الجلسة.";
 
 "settings.quietHours" = "ساعات الهدوء";
 "settings.quietHours.start" = "من";
 "settings.quietHours.end" = "إلى";
 "settings.quietHours.footnote" = "تتوقف الإشعارات ويُجمّد وقت الورد خلال هذه الفترة.";
-"settings.quietHours.sameTimeNote" = "اختر وقتاً مختلفاً للبداية والنهاية لتفعيل ساعات الهدوء.";
+"settings.quietHours.sameTimeNote" = "اختر وقتًا مختلفًا للبداية والنهاية لتفعيل ساعات الهدوء.";
 
 "settings.reminderStyle" = "نمط التذكير";
 "settings.reminderStyle.native" = "إشعارات النظام الأصلية";
 "settings.reminderStyle.footnote" = "النوافذ العائمة المخصّصة غير متاحة في هذه النسخة لضمان احترام وضع التركيز وإعدادات النظام.";
 
-"settings.shortcut.done" = "اختصار إتمام الذكر";
-"settings.shortcut.doneKey" = "⌘↩ في النافذة المنبثقة";
-"settings.shortcut.footnote" = "اضغط ⌘↩ داخل نافذة شريط القوائم لتأكيد التذكير الحالي.";
+"settings.shortcut.done" = "تفعيل اختصار ⌘↩ لـ «تم الذكر» في النافذة المنبثقة";
+"settings.shortcut.footnote" = "يؤكّد التذكير الحالي عند الضغط على ⌘↩ أثناء فتح نافذة شريط القوائم. هذا الاختصار ثابت ولا يمكن تغييره.";
 
 "settings.data.reset" = "مسح السجل…";
 "settings.data.resetFootnote" = "يحذف جميع الجلسات وسجل الأذكار المؤكدة، مع الإبقاء على أذكارك وقوالبك.";
 "settings.data.resetDialog.title" = "مسح السجل بالكامل؟";
-"settings.data.resetDialog.message" = "سيؤدي هذا الإجراء إلى حذف جميع الجلسات وسجل الأذكار نهائياً ولا يمكن التراجع عنه.";
-"settings.data.resetDialog.confirm" = "مسح السجل نهائياً";
+"settings.data.resetDialog.message" = "سيؤدي هذا الإجراء إلى حذف جميع الجلسات وسجل الأذكار نهائيًا ولا يمكن التراجع عنه.";
+"settings.data.resetDialog.confirm" = "مسح السجل نهائيًا";
 "settings.data.resetDialog.cancel" = "إلغاء";
-"settings.data.resetError" = "تعذّر مسح البيانات: %@";
+"settings.data.resetError" = "تعذّر مسح بيانات السجل. يرجى المحاولة مرة أخرى.";
+"settings.data.resetError.schema" = "تعذّر مسح البيانات لأن ملف التخزين ينتمي إلى إصدار أحدث من التطبيق.";
 
 "settings.about.version" = "الإصدار %@";
 "settings.about.privacy" = "يعمل دون اتصال بالإنترنت بالكامل. لا حساب، لا سحابة، ولا تتبّع أو تحليلات.";
 "settings.about.dataLocation" = "موقع البيانات";
+"settings.help.title" = "المساعدة";
+"settings.help.footnote" = "استعرض دليل الترحيب وطريقة عمل ذِكْر من جديد.";
+"settings.help.showWelcome" = "عرض دليل الترحيب مرة أخرى";
 "settings.quit" = "إنهاء ذِكْر";
