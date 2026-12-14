@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -9,7 +10,8 @@ on:
 jobs:
   build-and-test:
     name: Build & Test (macOS)
-    runs-on: macos-15
+    runs-on: macos-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
