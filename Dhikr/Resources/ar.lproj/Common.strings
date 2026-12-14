@@ -16,6 +16,9 @@
 "notification.action.snooze.few" = "بعد %d دقائق";
 "notification.action.snooze.other" = "بعد %d دقيقة";
 "notification.test.body" = "هذا إشعار تجريبي من ذِكْر — لا يُحتسب ضمن تقدّمك.";
+"notification.test.sent" = "تم إرسال الإشعار التجريبي.";
+"notification.test.not_authorized" = "الإشعارات غير مفعّلة. فعّل الإشعارات من إعدادات النظام أولًا.";
+"notification.test.failed" = "تعذّر إرسال الإشعار التجريبي: %@";
 
 /* Recitation count phrases */
 "times.phrase.one" = "ردّد الذكر مرة واحدة";

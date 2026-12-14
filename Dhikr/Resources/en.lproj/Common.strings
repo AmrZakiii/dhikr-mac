@@ -16,6 +16,9 @@
 "notification.action.snooze.few" = "In %d min";
 "notification.action.snooze.other" = "In %d min";
 "notification.test.body" = "This is a test reminder from Dhikr — it does not count toward your progress.";
+"notification.test.sent" = "Test notification sent.";
+"notification.test.not_authorized" = "Notifications are not authorized. Enable them in System Settings first.";
+"notification.test.failed" = "Could not send test notification: %@";
 
 /* Recitation count phrases */
 "times.phrase.one" = "Recite once";

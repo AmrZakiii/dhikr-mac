@@ -15,6 +15,7 @@ struct DhikrApp: App {
             }
         } label: {
             MenuBarLabelView(
+                env: appDelegate.env,
                 coordinator: appDelegate.env.coordinator,
                 settings: appDelegate.env.settings,
                 notifications: appDelegate.env.notifications
@@ -25,6 +26,7 @@ struct DhikrApp: App {
 }
 
 private struct MenuBarLabelView: View {
+    @ObservedObject var env: AppEnvironment
     @ObservedObject var coordinator: SessionCoordinator
     @ObservedObject var settings: SettingsStore
     @ObservedObject var notifications: NotificationService
@@ -32,15 +34,24 @@ private struct MenuBarLabelView: View {
     var body: some View {
         Group {
             if settings.displayMode == .countdown, let nextDate = coordinator.nextReminderDate {
-                TimelineView(.periodic(from: Date(), by: 30)) { context in
-                    labelContent(now: context.date, nextReminderDate: nextDate)
+                TimelineView(.periodic(from: Date(), by: countdownRefreshInterval)) { _ in
+                    labelContent(now: env.now(), nextReminderDate: nextDate)
                 }
             } else {
-                labelContent(now: Date(), nextReminderDate: coordinator.nextReminderDate)
+                labelContent(now: env.now(), nextReminderDate: coordinator.nextReminderDate)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityDescription)
+    }
+
+    private var countdownRefreshInterval: TimeInterval {
+        #if DEBUG
+        if env.isDemoMode && env.demoSpeed > 1.0 {
+            return max(1.0, 30.0 / env.demoSpeed)
+        }
+        #endif
+        return 30.0
     }
 
     @ViewBuilder
@@ -118,7 +129,7 @@ private struct MenuBarLabelView: View {
         if notifications.authorization == .denied {
             parts.append(L10n.t("menubar.status.notifications_denied", "Common"))
         }
-        if let text = modeText(now: Date(), nextReminderDate: coordinator.nextReminderDate) {
+        if let text = modeText(now: env.now(), nextReminderDate: coordinator.nextReminderDate) {
             parts.append(text)
         }
         return parts.joined(separator: ", ")

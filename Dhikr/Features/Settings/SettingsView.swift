@@ -17,8 +17,8 @@ struct SettingsView: View {
     var body: some View {
         let _ = settings.language
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        MainWindowScrollContainer {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 Text(L10n.t("settings.title", "Settings"))
                     .font(DS.Font.title)
                     .foregroundStyle(DS.primaryText)
@@ -30,7 +30,7 @@ struct SettingsView: View {
                 aboutSection
             }
             .padding(.horizontal, DS.Spacing.xl)
-            .padding(.vertical, DS.Spacing.lg)
+            .padding(.vertical, DS.Spacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(DS.background)
@@ -131,7 +131,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                 settingsRow(
                     title: L10n.t("settings.loginItem", "Settings"),
-                    subtitle: loginItemStatusText
+                    subtitle: loginItem.status == .requiresApproval ? nil : loginItemStatusText
                 ) {
                     Toggle(
                         L10n.t("settings.loginItem", "Settings"),
@@ -140,7 +140,7 @@ struct SettingsView: View {
                             set: { loginItem.setEnabled($0) }
                         )
                     )
-                    .toggleStyle(.switch)
+                    .toggleStyle(DhikrSwitchToggleStyle())
                     .labelsHidden()
                     .disabled(loginItem.status == .unavailable)
                     .accessibilityLabel(L10n.t("settings.loginItem", "Settings"))
@@ -223,7 +223,7 @@ struct SettingsView: View {
                 subtitle: L10n.t("settings.sound.silentFootnote", "Settings")
             ) {
                 Toggle(L10n.t("settings.sound.silent", "Settings"), isOn: $settings.silent)
-                    .toggleStyle(.switch)
+                    .toggleStyle(DhikrSwitchToggleStyle())
                     .labelsHidden()
                     .accessibilityLabel(L10n.t("settings.sound.silent", "Settings"))
             }
@@ -250,7 +250,7 @@ struct SettingsView: View {
                 subtitle: L10n.t("settings.autoPause.footnote", "Settings")
             ) {
                 Toggle(L10n.t("settings.autoPause", "Settings"), isOn: $settings.autoPause)
-                    .toggleStyle(.switch)
+                    .toggleStyle(DhikrSwitchToggleStyle())
                     .labelsHidden()
                     .accessibilityLabel(L10n.t("settings.autoPause", "Settings"))
             }
@@ -273,7 +273,7 @@ struct SettingsView: View {
                             }
                         )
                     )
-                    .toggleStyle(.switch)
+                    .toggleStyle(DhikrSwitchToggleStyle())
                     .labelsHidden()
                     .accessibilityLabel(L10n.t("settings.quietHours", "Settings"))
                 }
@@ -285,19 +285,16 @@ struct SettingsView: View {
                                 .font(DS.Font.bodyMedium)
                                 .foregroundStyle(DS.primaryText)
 
-                            DatePicker(
-                                L10n.t("settings.quietHours.start", "Settings"),
+                            DhikrTimePicker(
+                                label: L10n.t("settings.quietHours.start", "Settings"),
                                 selection: Binding(
                                     get: { Self.date(fromMinutes: settings.quietStartMinutes) },
                                     set: { newDate in
                                         settings.quietStartMinutes = Self.minutes(fromDate: newDate)
                                         coordinator.refreshQuietHours()
                                     }
-                                ),
-                                displayedComponents: .hourAndMinute
+                                )
                             )
-                            .labelsHidden()
-                            .datePickerStyle(.compact)
                         }
 
                         HStack(spacing: DS.Spacing.sm) {
@@ -305,19 +302,16 @@ struct SettingsView: View {
                                 .font(DS.Font.bodyMedium)
                                 .foregroundStyle(DS.primaryText)
 
-                            DatePicker(
-                                L10n.t("settings.quietHours.end", "Settings"),
+                            DhikrTimePicker(
+                                label: L10n.t("settings.quietHours.end", "Settings"),
                                 selection: Binding(
                                     get: { Self.date(fromMinutes: settings.quietEndMinutes) },
                                     set: { newDate in
                                         settings.quietEndMinutes = Self.minutes(fromDate: newDate)
                                         coordinator.refreshQuietHours()
                                     }
-                                ),
-                                displayedComponents: .hourAndMinute
+                                )
                             )
-                            .labelsHidden()
-                            .datePickerStyle(.compact)
                         }
 
                         Spacer(minLength: 0)
@@ -376,7 +370,7 @@ struct SettingsView: View {
                         L10n.t("settings.shortcut.done", "Settings"),
                         isOn: $settings.doneShortcutEnabled
                     )
-                    .toggleStyle(.switch)
+                    .toggleStyle(DhikrSwitchToggleStyle())
                     .labelsHidden()
                     .accessibilityLabel(L10n.t("settings.shortcut.done", "Settings"))
                 }

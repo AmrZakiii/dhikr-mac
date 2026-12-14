@@ -10,7 +10,12 @@ final class SettingsStore: ObservableObject {
     private let defaults: UserDefaults
     private let prefix = "dhikr.settings."
 
-    @Published var language: AppLanguage { didSet { set(language.rawValue, "language") } }
+    @Published var language: AppLanguage {
+        didSet {
+            L10n.language = language
+            set(language.rawValue, "language")
+        }
+    }
     @Published var appearance: AppAppearance { didSet { set(appearance.rawValue, "appearance") } }
     @Published var displayMode: MenuBarDisplay { didSet { set(displayMode.rawValue, "displayMode") } }
     @Published var silent: Bool { didSet { set(silent, "silent") } }
@@ -28,7 +33,9 @@ final class SettingsStore: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let p = prefix
-        language = AppLanguage(rawValue: defaults.string(forKey: p + "language") ?? "") ?? .ar
+        let loadedLanguage = AppLanguage(rawValue: defaults.string(forKey: p + "language") ?? "") ?? .ar
+        language = loadedLanguage
+        L10n.language = loadedLanguage
         appearance = AppAppearance(rawValue: defaults.string(forKey: p + "appearance") ?? "") ?? .system
         displayMode = MenuBarDisplay(rawValue: defaults.string(forKey: p + "displayMode") ?? "") ?? .iconOnly
         silent = defaults.object(forKey: p + "silent") as? Bool ?? false

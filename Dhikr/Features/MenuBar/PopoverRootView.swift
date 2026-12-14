@@ -75,7 +75,7 @@ private struct PopoverContentView: View {
                 .padding(.top, DS.Spacing.lg)
                 .padding(.bottom, DS.Spacing.md)
 
-            ScrollView(.vertical, showsIndicators: false) {
+            AdaptiveScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
                     bannersSection
                     progressSection
@@ -378,6 +378,7 @@ private struct PopoverContentView: View {
 
                     ZStack {
                         ProgressRing(progress: metrics.fraction, lineWidth: 9)
+                            .environment(\.layoutDirection, .leftToRight)
                             .frame(width: 100, height: 100)
 
                         VStack(spacing: 2) {
@@ -1041,7 +1042,9 @@ private struct PopoverContentView: View {
                     env.quit()
                 }
             }
+            .environment(\.layoutDirection, settings.layoutDirection)
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private var footerDot: some View {

@@ -3,6 +3,8 @@ import Foundation
 // OWNER: H3. Localized formatting helpers using L10n (Common table) with Arabic plural rules & Western digits.
 enum Fmt {
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
+    private static let timeFormatterLock = NSLock()
+    private static var timeFormatters: [AppLanguage: DateFormatter] = [:]
 
     private enum PluralForm: String {
         case one, two, few, other
@@ -81,10 +83,21 @@ enum Fmt {
     }
 
     static func time(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: L10n.language == .ar ? "ar-u-nu-latn" : "en-u-nu-latn")
-        formatter.dateStyle = .none
-        formatter.timeStyle = .short
+        let lang = L10n.language
+        timeFormatterLock.lock()
+        defer { timeFormatterLock.unlock() }
+
+        let formatter: DateFormatter
+        if let cached = timeFormatters[lang] {
+            formatter = cached
+        } else {
+            let created = DateFormatter()
+            created.locale = Locale(identifier: lang == .ar ? "ar-u-nu-latn" : "en_US")
+            created.dateStyle = .none
+            created.timeStyle = .short
+            timeFormatters[lang] = created
+            formatter = created
+        }
         return formatter.string(from: date)
     }
 

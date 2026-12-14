@@ -22,9 +22,11 @@ final class AppEnvironment: ObservableObject {
     @Published var routineOffer: RoutineDecision = .none
     @Published var errorMessage: String?
 
+    private let clock: Clock
     private weak var windowManager: WindowManager?
     private weak var wakeTimer: WakeTimer?
     private var cancellables: Set<AnyCancellable> = []
+    private var isStartingRoutine = false
 
     init(
         coordinator: SessionCoordinator,
@@ -32,6 +34,7 @@ final class AppEnvironment: ObservableObject {
         settings: SettingsStore,
         notifications: NotificationService,
         loginItem: LoginItemService,
+        clock: Clock = SystemClock(),
         windowManager: WindowManager? = nil,
         wakeTimer: WakeTimer? = nil,
         isDemoMode: Bool = false,
@@ -42,6 +45,7 @@ final class AppEnvironment: ObservableObject {
         self.settings = settings
         self.notifications = notifications
         self.loginItem = loginItem
+        self.clock = clock
         self.windowManager = windowManager
         self.wakeTimer = wakeTimer
         self.isDemoMode = isDemoMode
@@ -61,6 +65,10 @@ final class AppEnvironment: ObservableObject {
             .store(in: &cancellables)
     }
 
+    func now() -> Date {
+        clock.now()
+    }
+
     func openMain(_ tab: MainTab) {
         mainTab = tab
         closePopover()
@@ -74,31 +82,22 @@ final class AppEnvironment: ObservableObject {
 
     func closePopover() {
         let manager = resolvedWindowManager
-        if let keyWindow = NSApp.keyWindow,
-           !manager.isManagedWindow(keyWindow),
-           !String(describing: type(of: keyWindow)).contains("NSStatusBarWindow") {
-            keyWindow.performClose(nil)
-            if keyWindow.isVisible {
-                keyWindow.close()
-            }
-            return
-        }
-
         for window in NSApp.windows where window.isVisible {
             let className = String(describing: type(of: window))
-            if !manager.isManagedWindow(window),
-               !className.contains("NSStatusBarWindow"),
-               className.contains("MenuBarExtra") || className.contains("Popover") || window.level.rawValue >= NSWindow.Level.popUpMenu.rawValue {
-                window.performClose(nil)
-                if window.isVisible {
-                    window.close()
-                }
+            guard !manager.isManagedWindow(window),
+                  !className.contains("NSStatusBarWindow") else {
+                continue
+            }
+            if className.contains("MenuBarExtra")
+                || className.contains("Popover")
+                || window.level.rawValue >= NSWindow.Level.popUpMenu.rawValue {
+                window.orderOut(nil)
+                window.close()
             }
         }
     }
 
     func quit() {
-        coordinator.prepareForQuit()
         NSApp.terminate(nil)
     }
 
@@ -227,6 +226,7 @@ final class AppEnvironment: ObservableObject {
     // MARK: - Daily Routine
 
     func evaluateRoutine() {
+        guard !isStartingRoutine else { return }
         let decision = coordinator.evaluateRoutine(calendar: .current)
         switch decision {
         case .none:
@@ -237,11 +237,15 @@ final class AppEnvironment: ObservableObject {
                 routineOffer = .offer(dateKey: dateKey)
                 return
             }
+            if notifications.authorization == .denied {
+                routineOffer = .offer(dateKey: dateKey)
+                return
+            }
             guard let presetId = routine?.presetId else {
                 routineOffer = .none
                 return
             }
-            startRoutineFlow(presetId: presetId)
+            startRoutineFlow(presetId: presetId, fallbackOfferDateKey: dateKey)
 
         case .offer:
             routineOffer = decision
@@ -249,7 +253,8 @@ final class AppEnvironment: ObservableObject {
     }
 
     func acceptRoutineOffer() {
-        guard case .offer = routineOffer, let presetId = routine?.presetId else {
+        guard !isStartingRoutine else { return }
+        guard case .offer(let dateKey) = routineOffer, let presetId = routine?.presetId else {
             routineOffer = .none
             return
         }
@@ -257,7 +262,10 @@ final class AppEnvironment: ObservableObject {
             errorMessage = L10n.t("error.session_already_active", "Common")
             return
         }
-        startRoutineFlow(presetId: presetId)
+        if notifications.authorization == .denied {
+            return
+        }
+        startRoutineFlow(presetId: presetId, fallbackOfferDateKey: dateKey)
     }
 
     func dismissRoutineOffer() {
@@ -296,25 +304,38 @@ final class AppEnvironment: ObservableObject {
         }
     }
 
-    private func startRoutineFlow(presetId: UUID) {
+    private func startRoutineFlow(presetId: UUID, fallbackOfferDateKey: String?) {
+        guard !isStartingRoutine else { return }
+        if notifications.authorization == .denied {
+            if let fallbackOfferDateKey {
+                routineOffer = .offer(dateKey: fallbackOfferDateKey)
+            }
+            return
+        }
+
+        isStartingRoutine = true
         if notifications.authorization == .notDetermined {
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                defer { self.isStartingRoutine = false }
                 let granted = await self.notifications.requestAuthorization()
-                self.performStartRoutine(presetId: presetId, authorized: granted)
+                if !granted || self.notifications.authorization == .denied {
+                    if let fallbackOfferDateKey {
+                        self.routineOffer = .offer(dateKey: fallbackOfferDateKey)
+                    }
+                    return
+                }
+                self.performStartRoutine(presetId: presetId)
             }
         } else {
-            let authorized = notifications.authorization == .authorized || notifications.authorization == .provisional
-            performStartRoutine(presetId: presetId, authorized: authorized)
+            defer { isStartingRoutine = false }
+            performStartRoutine(presetId: presetId)
         }
     }
 
-    private func performStartRoutine(presetId: UUID, authorized: Bool) {
+    private func performStartRoutine(presetId: UUID) {
         do {
             try coordinator.startRoutineSession(presetId: presetId)
-            if !authorized && notifications.authorization == .denied {
-                coordinator.notificationAuthorizationChanged(false)
-            }
             routine = try? repository.loadRoutine()
             routineOffer = .none
             errorMessage = nil

@@ -145,3 +145,30 @@ enum UIFormat {
         }
     }
 }
+
+/// Uses native `ScrollView` in the live app and a top-aligned clipped container in `#if SNAPSHOT`
+/// because macOS SwiftUI `ImageRenderer` renders `NSScrollView`-backed `ScrollView` blank.
+struct AdaptiveScrollView<Content: View>: View {
+    let showsIndicators: Bool
+    let content: Content
+
+    init(showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
+        self.showsIndicators = showsIndicators
+        self.content = content()
+    }
+
+    var body: some View {
+        #if SNAPSHOT
+        Color.clear
+            .overlay(alignment: .top) {
+                content
+                    .frame(maxWidth: .infinity, alignment: .top)
+            }
+            .clipped()
+        #else
+        ScrollView(.vertical, showsIndicators: showsIndicators) {
+            content
+        }
+        #endif
+    }
+}

@@ -72,8 +72,11 @@ final class WindowManager: NSObject, NSWindowDelegate {
         let window = window(for: id, env: targetEnv)
         window.appearance = Self.nsAppearance(for: targetEnv.settings.appearance)
         window.title = L10n.t("app.name", "Common")
+        NSApp.activate()
         window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        // macOS 14+ cooperative activation can refuse to activate an accessory app that was not
+        // launched by a user click; the window must still become visible above other apps.
+        window.orderFrontRegardless()
     }
 
     func close(_ id: AppWindowID) {
@@ -87,6 +90,16 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
     func isManagedWindow(_ window: NSWindow) -> Bool {
         window === mainWindow || window === onboardingWindow
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closingWindow = notification.object as? NSWindow else { return }
+        if closingWindow === onboardingWindow {
+            onboardingWindow = nil
+            if let env, !env.settings.onboardingComplete {
+                env.settings.onboardingComplete = true
+            }
+        }
     }
 
     // MARK: - Private

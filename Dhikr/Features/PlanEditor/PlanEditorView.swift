@@ -72,16 +72,16 @@ private struct PlanEditorContent: View {
     let context: PlanEditorContext
     let onDone: (() -> Void)?
 
-    @State private var rows: [PlanRowModel] = []
-    @State private var durationChoice: DurationChoice = .hours(8)
-    @State private var customDurationMinutes: Int = 180
-    @State private var batchChoice: BatchChoice = .fixed(10)
-    @State private var customBatchSize: Int = 15
-    @State private var mode: ReminderMode = .smartMix
-    @State private var allowFrequentConfirmed: Bool = false
+    @State private var rows: [PlanRowModel]
+    @State private var durationChoice: DurationChoice
+    @State private var customDurationMinutes: Int
+    @State private var batchChoice: BatchChoice
+    @State private var customBatchSize: Int
+    @State private var mode: ReminderMode
+    @State private var allowFrequentConfirmed: Bool
 
     // Preset name (used in .editPreset)
-    @State private var presetName: String = ""
+    @State private var presetName: String
     @State private var editingPresetId: UUID?
     @State private var editingPresetOriginalKey: String?
     @State private var editingPresetSortOrder: Int?
@@ -101,7 +101,35 @@ private struct PlanEditorContent: View {
     @State private var showApplyConfirmation: Bool = false
     @State private var statusBanner: String?
     @State private var actionError: String?
-    @State private var didLoadInitialState: Bool = false
+
+    init(
+        env: AppEnvironment,
+        coordinator: SessionCoordinator,
+        settings: SettingsStore,
+        notifications: NotificationService,
+        context: PlanEditorContext,
+        onDone: (() -> Void)?
+    ) {
+        self.env = env
+        self.coordinator = coordinator
+        self.settings = settings
+        self.notifications = notifications
+        self.context = context
+        self.onDone = onDone
+
+        let snapshot = Self.computeInitialState(env: env, coordinator: coordinator, context: context)
+        self._rows = State(initialValue: snapshot.rows)
+        self._durationChoice = State(initialValue: snapshot.durationChoice)
+        self._customDurationMinutes = State(initialValue: snapshot.customDurationMinutes)
+        self._batchChoice = State(initialValue: snapshot.batchChoice)
+        self._customBatchSize = State(initialValue: snapshot.customBatchSize)
+        self._mode = State(initialValue: snapshot.mode)
+        self._allowFrequentConfirmed = State(initialValue: snapshot.allowFrequentConfirmed)
+        self._presetName = State(initialValue: snapshot.presetName)
+        self._editingPresetId = State(initialValue: snapshot.editingPresetId)
+        self._editingPresetOriginalKey = State(initialValue: snapshot.editingPresetOriginalKey)
+        self._editingPresetSortOrder = State(initialValue: snapshot.editingPresetSortOrder)
+    }
 
     private var effectiveDurationSeconds: TimeInterval {
         switch durationChoice {
@@ -223,8 +251,8 @@ private struct PlanEditorContent: View {
     var body: some View {
         let _ = settings.language
 
-        ScrollView(.vertical, showsIndicators: true) {
-            VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        AdaptiveScrollView(showsIndicators: true) {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 headerSection
 
                 if let statusBanner {
@@ -246,16 +274,12 @@ private struct PlanEditorContent: View {
 
                 footerActions
             }
-            .padding(DS.Spacing.xl)
+            .padding(DS.Spacing.lg)
             .frame(maxWidth: 700, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .background(DS.background)
         .onAppear {
-            if !didLoadInitialState {
-                loadInitialState()
-                didLoadInitialState = true
-            }
             notifications.refreshAuthorization()
         }
         .onChange(of: context) { _, _ in
@@ -457,7 +481,7 @@ private struct PlanEditorContent: View {
             .accessibilityLabel(row.textAr)
         }
         .padding(.horizontal, DS.Spacing.lg)
-        .padding(.vertical, DS.Spacing.md)
+        .padding(.vertical, DS.Spacing.sm)
     }
 
     private var addCustomPhraseComposer: some View {
@@ -536,8 +560,8 @@ private struct PlanEditorContent: View {
     // MARK: - Schedule Settings Card
 
     private var scheduleSettingsCard: some View {
-        DSCard(padding: DS.Spacing.lg, cornerRadius: DS.Radius.md, fill: DS.card) {
-            VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        DSCard(padding: DS.Spacing.md, cornerRadius: DS.Radius.md, fill: DS.card) {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 // Duration
                 VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                     Text(L10n.t("duration.label", "Plan"))
@@ -975,28 +999,59 @@ private struct PlanEditorContent: View {
 
     // MARK: - Data Loading & Actions
 
-    private func loadInitialState() {
-        actionError = nil
-        statusBanner = nil
-        allowFrequentConfirmed = false
+    private struct InitialSnapshot {
+        var rows: [PlanRowModel]
+        var durationChoice: DurationChoice
+        var customDurationMinutes: Int
+        var batchChoice: BatchChoice
+        var customBatchSize: Int
+        var mode: ReminderMode
+        var allowFrequentConfirmed: Bool
+        var presetName: String
+        var editingPresetId: UUID?
+        var editingPresetOriginalKey: String?
+        var editingPresetSortOrder: Int?
+    }
 
+    @MainActor
+    private static func computeInitialState(
+        env: AppEnvironment,
+        coordinator: SessionCoordinator,
+        context: PlanEditorContext
+    ) -> InitialSnapshot {
         let sortedPhrases = env.phrases.sorted { $0.sortOrder < $1.sortOrder }
+
+        func scheduleParts(durationSeconds: TimeInterval, batchSize: Int, mode: ReminderMode)
+            -> (DurationChoice, Int, BatchChoice, Int, ReminderMode)
+        {
+            let totalMinutes = max(5, min(1440, Int((durationSeconds / 60).rounded())))
+            let durChoice: DurationChoice = (totalMinutes % 60 == 0 && [2, 4, 6, 8, 12].contains(totalMinutes / 60))
+                ? .hours(totalMinutes / 60)
+                : .custom
+            let effBatch = mode == .single ? 1 : max(1, batchSize)
+            let bChoice: BatchChoice = [1, 5, 10, 20, 50].contains(effBatch) ? .fixed(effBatch) : .custom
+            return (durChoice, totalMinutes, bChoice, effBatch, mode)
+        }
 
         switch context {
         case .newSession:
             let plan = env.defaultPlan()
-            applyScheduleFromPlan(plan)
-            rows = buildRows(fromPlan: plan, library: sortedPhrases)
+            let (dc, mins, bc, batch, m) = scheduleParts(durationSeconds: plan.durationSeconds, batchSize: plan.batchSize, mode: plan.mode)
+            return InitialSnapshot(
+                rows: buildRowsStatic(fromPlan: plan, library: sortedPhrases),
+                durationChoice: dc, customDurationMinutes: mins,
+                batchChoice: bc, customBatchSize: batch, mode: m,
+                allowFrequentConfirmed: false,
+                presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil
+            )
 
         case .editActiveSession:
             if let state = coordinator.state, !state.session.state.isFinished {
-                applySchedule(
+                let (dc, mins, bc, batch, m) = scheduleParts(
                     durationSeconds: state.session.totalDurationSeconds,
                     batchSize: state.session.batchSize,
                     mode: state.session.mode
                 )
-                allowFrequentConfirmed = state.session.allowFrequent
-
                 var result: [PlanRowModel] = []
                 var usedPhraseIds: Set<UUID> = []
                 var usedTexts: Set<String> = []
@@ -1036,44 +1091,74 @@ private struct PlanEditorContent: View {
                     ))
                 }
 
-                rows = result
+                return InitialSnapshot(
+                    rows: result,
+                    durationChoice: dc, customDurationMinutes: mins,
+                    batchChoice: bc, customBatchSize: batch, mode: m,
+                    allowFrequentConfirmed: state.session.allowFrequent,
+                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil
+                )
             } else {
                 let plan = env.defaultPlan()
-                applyScheduleFromPlan(plan)
-                rows = buildRows(fromPlan: plan, library: sortedPhrases)
+                let (dc, mins, bc, batch, m) = scheduleParts(durationSeconds: plan.durationSeconds, batchSize: plan.batchSize, mode: plan.mode)
+                return InitialSnapshot(
+                    rows: buildRowsStatic(fromPlan: plan, library: sortedPhrases),
+                    durationChoice: dc, customDurationMinutes: mins,
+                    batchChoice: bc, customBatchSize: batch, mode: m,
+                    allowFrequentConfirmed: false,
+                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil
+                )
             }
 
         case .editPreset(let preset):
             if let preset {
-                editingPresetId = preset.id
-                editingPresetSortOrder = preset.sortOrder
-                if ["morning", "work", "evening"].contains(preset.name) {
-                    editingPresetOriginalKey = preset.name
-                    presetName = env.displayName(ofPreset: preset)
-                } else {
-                    editingPresetOriginalKey = nil
-                    presetName = preset.name
-                }
-                applyScheduleFromPlan(preset.plan)
-                rows = buildRows(fromPlan: preset.plan, library: sortedPhrases)
+                let (dc, mins, bc, batch, m) = scheduleParts(durationSeconds: preset.plan.durationSeconds, batchSize: preset.plan.batchSize, mode: preset.plan.mode)
+                let origKey = ["morning", "work", "evening"].contains(preset.name) ? preset.name : nil
+                let name = origKey != nil ? env.displayName(ofPreset: preset) : preset.name
+                return InitialSnapshot(
+                    rows: buildRowsStatic(fromPlan: preset.plan, library: sortedPhrases),
+                    durationChoice: dc, customDurationMinutes: mins,
+                    batchChoice: bc, customBatchSize: batch, mode: m,
+                    allowFrequentConfirmed: false,
+                    presetName: name, editingPresetId: preset.id,
+                    editingPresetOriginalKey: origKey, editingPresetSortOrder: preset.sortOrder
+                )
             } else {
-                editingPresetId = nil
-                editingPresetOriginalKey = nil
-                editingPresetSortOrder = nil
-                presetName = ""
                 let plan = env.defaultPlan()
-                applyScheduleFromPlan(plan)
-                rows = buildRows(fromPlan: plan, library: sortedPhrases)
+                let (dc, mins, bc, batch, m) = scheduleParts(durationSeconds: plan.durationSeconds, batchSize: plan.batchSize, mode: plan.mode)
+                return InitialSnapshot(
+                    rows: buildRowsStatic(fromPlan: plan, library: sortedPhrases),
+                    durationChoice: dc, customDurationMinutes: mins,
+                    batchChoice: bc, customBatchSize: batch, mode: m,
+                    allowFrequentConfirmed: false,
+                    presetName: "", editingPresetId: nil, editingPresetOriginalKey: nil, editingPresetSortOrder: nil
+                )
             }
         }
     }
 
-    private func buildRows(fromPlan plan: Plan, library: [Phrase]) -> [PlanRowModel] {
+    private func loadInitialState() {
+        actionError = nil
+        statusBanner = nil
+        let snapshot = Self.computeInitialState(env: env, coordinator: coordinator, context: context)
+        rows = snapshot.rows
+        durationChoice = snapshot.durationChoice
+        customDurationMinutes = snapshot.customDurationMinutes
+        batchChoice = snapshot.batchChoice
+        customBatchSize = snapshot.customBatchSize
+        mode = snapshot.mode
+        allowFrequentConfirmed = snapshot.allowFrequentConfirmed
+        presetName = snapshot.presetName
+        editingPresetId = snapshot.editingPresetId
+        editingPresetOriginalKey = snapshot.editingPresetOriginalKey
+        editingPresetSortOrder = snapshot.editingPresetSortOrder
+    }
+
+    private static func buildRowsStatic(fromPlan plan: Plan, library: [Phrase]) -> [PlanRowModel] {
         var result: [PlanRowModel] = []
         var seenPhraseIds: Set<UUID> = []
         var seenTexts: Set<String> = []
 
-        // Keep library order while applying plan targets.
         let entriesByPhraseId: [UUID: PlanEntry] = Dictionary(
             plan.entries.compactMap { entry in entry.phraseId.map { ($0, entry) } },
             uniquingKeysWith: { first, _ in first }
@@ -1102,7 +1187,6 @@ private struct PlanEditorContent: View {
             ))
         }
 
-        // Preserve any extra entries in the plan that aren't in the phrase library.
         for entry in plan.entries where entry.target > 0 {
             if let pid = entry.phraseId, seenPhraseIds.contains(pid) { continue }
             if seenTexts.contains(entry.phraseSnapshot) { continue }
@@ -1120,29 +1204,6 @@ private struct PlanEditorContent: View {
         }
 
         return result
-    }
-
-    private func applyScheduleFromPlan(_ plan: Plan) {
-        applySchedule(durationSeconds: plan.durationSeconds, batchSize: plan.batchSize, mode: plan.mode)
-    }
-
-    private func applySchedule(durationSeconds: TimeInterval, batchSize: Int, mode: ReminderMode) {
-        self.mode = mode
-        let totalMinutes = max(5, min(1440, Int((durationSeconds / 60).rounded())))
-        customDurationMinutes = totalMinutes
-        if totalMinutes % 60 == 0, [2, 4, 6, 8, 12].contains(totalMinutes / 60) {
-            durationChoice = .hours(totalMinutes / 60)
-        } else {
-            durationChoice = .custom
-        }
-
-        let effectiveBatch = mode == .single ? 1 : max(1, batchSize)
-        customBatchSize = effectiveBatch
-        if [1, 5, 10, 20, 50].contains(effectiveBatch) {
-            batchChoice = .fixed(effectiveBatch)
-        } else {
-            batchChoice = .custom
-        }
     }
 
     private func addPhrase(textAr: String, textEn: String?) {

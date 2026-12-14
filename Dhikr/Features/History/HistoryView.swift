@@ -70,8 +70,8 @@ struct HistoryView: View {
         let targetSession = coordinator.state ?? sessions.first
         let filteredSessions = filterSessions(sessions)
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        MainWindowScrollContainer {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 headerRow
                 statTilesRow(stats: stats, rangeTotal: rangeTotal)
                 dailyChartCard(points: chartPoints, hasAnyEvents: !allEvents.isEmpty)
@@ -82,7 +82,7 @@ struct HistoryView: View {
                 )
             }
             .padding(.horizontal, DS.Spacing.xl)
-            .padding(.vertical, DS.Spacing.lg)
+            .padding(.vertical, DS.Spacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(DS.background)
@@ -210,23 +210,65 @@ struct HistoryView: View {
         }
     }
 
+    @ViewBuilder
     private func barChart(points: [DailyBarPoint]) -> some View {
         let dayAxis = L10n.t("history.chart.axis.day", "History")
         let countAxis = L10n.t("history.chart.axis.count", "History")
-        let cornerRadius: CGFloat = selectedRange == .sevenDays ? 6 : 3
         let maxTotal = max(points.map(\.total).max() ?? 0, 1)
+        let yDomainMax = max(10, Int((Double(maxTotal) * 1.12).rounded(.up)))
 
-        return Chart(points) { point in
-            BarMark(
-                x: .value(dayAxis, point.day, unit: .day),
-                y: .value(countAxis, point.total)
-            )
-            .foregroundStyle(point.isToday ? DS.chartToday : DS.chartBar)
-            .cornerRadius(cornerRadius)
-            .accessibilityLabel(point.fullDateLabel)
-            .accessibilityValue(L10n.t("history.chart.a11y.value", "History", point.total))
+        Group {
+            if selectedRange == .sevenDays {
+                Chart(points) { point in
+                    BarMark(
+                        x: .value(dayAxis, point.shortLabel),
+                        y: .value(countAxis, point.total)
+                    )
+                    .foregroundStyle(point.isToday ? DS.chartToday : DS.chartBar)
+                    .cornerRadius(6)
+                    .accessibilityLabel(point.fullDateLabel)
+                    .accessibilityValue(L10n.t("history.chart.a11y.value", "History", point.total))
+                }
+                .chartXAxis {
+                    AxisMarks { value in
+                        AxisValueLabel {
+                            if let label = value.as(String.self) {
+                                let isToday = label == L10n.t("history.chart.today", "History")
+                                Text(label)
+                                    .font(DS.Font.meta)
+                                    .fontWeight(isToday ? .semibold : .regular)
+                                    .foregroundStyle(isToday ? DS.primaryText : DS.secondaryText)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Chart(points) { point in
+                    BarMark(
+                        x: .value(dayAxis, point.day, unit: .day),
+                        y: .value(countAxis, point.total)
+                    )
+                    .foregroundStyle(point.isToday ? DS.chartToday : DS.chartBar)
+                    .cornerRadius(3)
+                    .accessibilityLabel(point.fullDateLabel)
+                    .accessibilityValue(L10n.t("history.chart.a11y.value", "History", point.total))
+                }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .day, count: 5)) { value in
+                        AxisValueLabel {
+                            if let date = value.as(Date.self) {
+                                Text(shortDayMonth(date))
+                                    .font(DS.Font.meta.monospacedDigit())
+                                    .foregroundStyle(DS.secondaryText)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                }
+            }
         }
-        .chartYScale(domain: 0...Int(Double(maxTotal) * 1.15))
+        .chartYScale(domain: 0...yDomainMax)
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.75))
@@ -240,33 +282,7 @@ struct HistoryView: View {
                 }
             }
         }
-        .chartXAxis {
-            if selectedRange == .sevenDays {
-                AxisMarks(values: points.map(\.day)) { value in
-                    AxisValueLabel(centered: true) {
-                        if let date = value.as(Date.self),
-                           let match = points.first(where: { calendar.isDate($0.day, inSameDayAs: date) }) {
-                            Text(match.shortLabel)
-                                .font(DS.Font.meta)
-                                .foregroundStyle(match.isToday ? DS.primaryText : DS.secondaryText)
-                                .lineLimit(1)
-                        }
-                    }
-                }
-            } else {
-                AxisMarks(values: .stride(by: .day, count: 5)) { value in
-                    AxisValueLabel {
-                        if let date = value.as(Date.self) {
-                            Text(shortDayMonth(date))
-                                .font(DS.Font.meta.monospacedDigit())
-                                .foregroundStyle(DS.secondaryText)
-                                .lineLimit(1)
-                        }
-                    }
-                }
-            }
-        }
-        .frame(height: 175)
+        .frame(height: 155)
         // Plot time-series chronologically left-to-right regardless of UI direction.
         .environment(\.layoutDirection, .leftToRight)
     }

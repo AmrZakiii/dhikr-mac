@@ -108,9 +108,10 @@ final class WakeTimer: WakeScheduling {
         timer = nil
 
         let now = nowProvider()
+        let effectiveCoordinatorDate = coordinatorDate.map { $0 <= now ? now.addingTimeInterval(5) : $0 }
         let routineDate = nextRoutineFireDate(after: now)
         let targetDate: Date?
-        switch (coordinatorDate, routineDate) {
+        switch (effectiveCoordinatorDate, routineDate) {
         case (let a?, let b?):
             targetDate = min(a, b)
         case (let a?, nil):
@@ -124,8 +125,9 @@ final class WakeTimer: WakeScheduling {
         guard let targetDate else { return }
 
         let clockInterval = targetDate.timeIntervalSince(now)
-        let realDelay = max(0.05, clockInterval / timeScale)
-        let leewayMs = max(50, min(1000, Int((1000.0 / timeScale).rounded())))
+        let minRealDelay: TimeInterval = timeScale > 1.0 ? 0.2 : 1.0
+        let realDelay = max(minRealDelay, clockInterval / timeScale)
+        let leewayMs = max(200, min(1000, Int((1000.0 / timeScale).rounded())))
 
         let source = DispatchSource.makeTimerSource(flags: [], queue: .main)
         source.schedule(

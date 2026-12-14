@@ -40,6 +40,21 @@ private func seedHistoryFixture(in env: AppEnvironment) {
     let phrases = env.phrases
     guard let firstPhrase = phrases.first else { return }
 
+    // Seed an older historical event so LIFETIME (24,850) is distinct from WEEK (3,240), matching PDF p.6.
+    if let olderDate = calendar.date(byAdding: .day, value: -20, to: snapshotNow) {
+        let olderEvent = CompletionEvent(
+            sessionId: nil,
+            targetId: nil,
+            phraseId: firstPhrase.id,
+            phraseSnapshot: firstPhrase.textAr,
+            count: 21_610,
+            source: .manual,
+            createdAt: olderDate,
+            timezoneId: tzId
+        )
+        try? env.repository.appendStandaloneEvent(olderEvent)
+    }
+
     // Seed previous 6 days so the 7-day bar chart mirrors the design reference (500, 600, 450, 600, 300, 370).
     let pastDayTotals: [(daysAgo: Int, count: Int)] = [
         (6, 500),

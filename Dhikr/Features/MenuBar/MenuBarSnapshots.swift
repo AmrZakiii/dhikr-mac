@@ -103,14 +103,14 @@ private func makePendingPopoverEnv(lang: AppLanguage) -> AppEnvironment {
     }
 
     // 6. Plan Editor — New Session
-    SnapshotRegistry.add("plan-editor-new", size: CGSize(width: 720, height: 820), setup: { env in
+    SnapshotRegistry.add("plan-editor-new", size: CGSize(width: 720, height: 900), setup: { env in
         env.notifications.authorization = .authorized
     }) { _ in
         AnyView(PlanEditorView(context: .newSession))
     }
 
     // 7. Plan Editor — Edit Active Session
-    SnapshotRegistry.add("plan-editor-active", size: CGSize(width: 720, height: 860), setup: { env in
+    SnapshotRegistry.add("plan-editor-active", size: CGSize(width: 720, height: 980), setup: { env in
         env.notifications.authorization = .authorized
         try? env.coordinator.start(plan: env.defaultPlan(), allowFrequent: false)
         if let targets = env.coordinator.state?.session.targets, targets.count >= 2 {
@@ -121,17 +121,29 @@ private func makePendingPopoverEnv(lang: AppLanguage) -> AppEnvironment {
         AnyView(PlanEditorView(context: .editActiveSession))
     }
 
-    // 8. Onboarding — Step 1 Welcome
+    // 8. Manual Counter — Active session mode
+    SnapshotRegistry.add("manual-counter", size: CGSize(width: 360, height: 240), setup: { env in
+        env.notifications.authorization = .authorized
+        try? env.coordinator.start(plan: env.defaultPlan(), allowFrequent: false)
+    }) { _ in
+        AnyView(
+            ManualCounterView(onClose: {})
+                .padding(DS.Spacing.lg)
+                .background(DS.background)
+        )
+    }
+
+    // 9. Onboarding — Step 1 Welcome
     SnapshotRegistry.add("onboarding-welcome", size: CGSize(width: 560, height: 540)) { _ in
         AnyView(OnboardingView(initialStep: 0))
     }
 
-    // 9. Onboarding — Step 3 Plan
-    SnapshotRegistry.add("onboarding-plan", size: CGSize(width: 560, height: 600)) { _ in
+    // 10. Onboarding — Step 3 Plan
+    SnapshotRegistry.add("onboarding-plan", size: CGSize(width: 560, height: 680)) { _ in
         AnyView(OnboardingView(initialStep: 2))
     }
 
-    // 10. Onboarding — Step 4 Notifications (denied state)
+    // 11. Onboarding — Step 4 Notifications (denied state)
     SnapshotRegistry.add("onboarding-notifications", size: CGSize(width: 560, height: 520), setup: { env in
         env.notifications.authorization = .denied
     }) { _ in

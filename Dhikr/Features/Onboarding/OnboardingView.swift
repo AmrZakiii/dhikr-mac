@@ -53,6 +53,7 @@ private struct OnboardingContent: View {
         self.notifications = notifications
         self.loginItem = loginItem
         self._step = State(initialValue: initialStep)
+        self._loginOptIn = State(initialValue: loginItem.status == .enabled)
     }
 
     private var currentPlan: Plan {
@@ -148,7 +149,7 @@ private struct OnboardingContent: View {
     // MARK: - Step 1: Welcome
 
     private var welcomeStep: some View {
-        ScrollView(.vertical, showsIndicators: false) {
+        AdaptiveScrollView(showsIndicators: false) {
             VStack(spacing: DS.Spacing.lg) {
                 VStack(spacing: DS.Spacing.sm) {
                     BeadMark(size: 72)
@@ -319,7 +320,7 @@ private struct OnboardingContent: View {
         let plan = currentPlan
         let preview = planPreview
 
-        return ScrollView(.vertical, showsIndicators: true) {
+        return AdaptiveScrollView(showsIndicators: true) {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                     Text(L10n.t("plan.title", "Onboarding"))

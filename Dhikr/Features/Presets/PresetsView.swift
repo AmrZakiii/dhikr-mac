@@ -37,8 +37,8 @@ struct PresetsView: View {
     var body: some View {
         let _ = settings.language
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        MainWindowScrollContainer {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 headerSection
                 noteCard
 
@@ -50,7 +50,7 @@ struct PresetsView: View {
                 dailyRoutineCard
             }
             .padding(.horizontal, DS.Spacing.xl)
-            .padding(.vertical, DS.Spacing.lg)
+            .padding(.vertical, DS.Spacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(DS.background)
@@ -304,7 +304,7 @@ struct PresetsView: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 146, alignment: .topLeading)
         }
     }
 
@@ -364,7 +364,7 @@ struct PresetsView: View {
                 Spacer(minLength: 0)
             }
             .padding(DS.Spacing.lg)
-            .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 146, alignment: .topLeading)
             .background(DS.subtleSurface.opacity(0.75), in: shape)
             .overlay(
                 shape.strokeBorder(
@@ -445,7 +445,7 @@ struct PresetsView: View {
                     SectionCaption(L10n.t("presets.routine.title", "Presets"))
                     Spacer()
                     Toggle(L10n.t("presets.routine.toggle", "Presets"), isOn: enabledBinding)
-                        .toggleStyle(.switch)
+                        .toggleStyle(DhikrSwitchToggleStyle())
                         .labelsHidden()
                         .disabled(env.presets.isEmpty)
                         .accessibilityLabel(L10n.t("presets.routine.toggle", "Presets"))
@@ -480,13 +480,10 @@ struct PresetsView: View {
                                 .font(DS.Font.bodyMedium)
                                 .foregroundStyle(DS.primaryText)
 
-                            DatePicker(
-                                L10n.t("presets.routine.time", "Presets"),
-                                selection: timeBinding,
-                                displayedComponents: .hourAndMinute
+                            DhikrTimePicker(
+                                label: L10n.t("presets.routine.time", "Presets"),
+                                selection: timeBinding
                             )
-                            .labelsHidden()
-                            .datePickerStyle(.compact)
                         }
                     }
                     .opacity(routineEnabled ? 1.0 : 0.65)

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import os
 import UserNotifications
 
 // OWNER: H3. Real UNUserNotificationCenter implementation per docs/CONTRACT.md.
@@ -12,12 +13,22 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
     nonisolated static let doneActionId = "DHIKR_DONE"
     nonisolated static let snoozeActionId = "DHIKR_SNOOZE"
 
+    private nonisolated static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "app.dhikr.mac",
+        category: "notifications"
+    )
+
     @Published var authorization: NotificationAuth = .notDetermined
+    @Published var lastDeliveryError: String?
+    @Published var testStatus: String?
+
     weak var coordinator: SessionCoordinator?
     weak var settings: SettingsStore?
 
     private let nowProvider: @Sendable () -> Date
     private let timeScale: Double
+    private let reminderLock = NSLock()
+    nonisolated(unsafe) private var lastScheduledReminder: Reminder?
 
     init(
         nowProvider: @escaping @Sendable () -> Date = { Date() },
@@ -33,7 +44,7 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
         return UNUserNotificationCenter.current()
     }
 
-    /// Must be called from `applicationWillFinishLaunching` before launch completes.
+    /// Idempotent setup; called in `AppDelegate.init` (earliest) and `applicationWillFinishLaunching`.
     func configureDelegateAndCategories() {
         guard let center = notificationCenter else { return }
         center.delegate = self
@@ -76,6 +87,7 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
             await refreshAuthorizationAsync()
             return granted
         } catch {
+            Self.logger.error("Notification authorization request failed: \(error.localizedDescription, privacy: .public)")
             await refreshAuthorizationAsync()
             return false
         }
@@ -126,7 +138,16 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
     }
 
     func sendTestNotification() {
-        guard let center = notificationCenter else { return }
+        guard authorization == .authorized || authorization == .provisional else {
+            testStatus = L10n.t("notification.test.not_authorized", "Common")
+            return
+        }
+        guard let center = notificationCenter else {
+            testStatus = L10n.t("notification.test.not_authorized", "Common")
+            return
+        }
+
+        testStatus = nil
         let content = UNMutableNotificationContent()
         content.title = "ذِكْر"
         content.subtitle = ""
@@ -136,17 +157,55 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
         let isSilent = settings?.silent ?? false
         content.sound = isSilent ? nil : .default
 
+        let requestId = "test-\(UUID().uuidString)"
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
         let request = UNNotificationRequest(
-            identifier: "test-\(UUID().uuidString)",
+            identifier: requestId,
             content: content,
             trigger: trigger
         )
-        center.add(request) { _ in }
+        center.add(request) { [weak self] error in
+            if let error {
+                let message = error.localizedDescription
+                Self.logger.error("Failed to schedule test notification id=\(requestId, privacy: .public): \(message, privacy: .public)")
+                Task { @MainActor [weak self] in
+                    self?.lastDeliveryError = message
+                    self?.testStatus = L10n.t("notification.test.failed", "Common", message)
+                }
+            } else {
+                Task { @MainActor [weak self] in
+                    self?.lastDeliveryError = nil
+                    self?.testStatus = L10n.t("notification.test.sent", "Common")
+                }
+            }
+        }
+    }
+
+    /// Re-schedules the last scheduled reminder with updated language/sound only if it is still pending.
+    func reschedulePendingIfNeeded() {
+        guard let candidate = readLastScheduledReminder(),
+              let center = notificationCenter else {
+            return
+        }
+        let silent = settings?.silent ?? false
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let pending = await center.pendingNotificationRequests()
+            guard pending.contains(where: { $0.identifier == candidate.notificationRequestId }) else {
+                return
+            }
+            guard let latest = self.readLastScheduledReminder(),
+                  latest.notificationRequestId == candidate.notificationRequestId else {
+                return
+            }
+            self.schedule(latest, silent: silent)
+        }
     }
 
     nonisolated func schedule(_ reminder: Reminder, silent: Bool) {
+        storeLastScheduledReminder(reminder)
         guard let center = notificationCenter else { return }
+
         let content = UNMutableNotificationContent()
         content.title = "ذِكْر"
         content.subtitle = ""
@@ -166,11 +225,25 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
             content: content,
             trigger: trigger
         )
-        center.add(request) { _ in }
+        center.add(request) { [weak self] error in
+            if let error {
+                let message = error.localizedDescription
+                Self.logger.error("Failed to schedule notification id=\(reminder.notificationRequestId, privacy: .public): \(message, privacy: .public)")
+                Task { @MainActor [weak self] in
+                    self?.lastDeliveryError = message
+                }
+            } else {
+                Task { @MainActor [weak self] in
+                    self?.lastDeliveryError = nil
+                }
+            }
+        }
     }
 
     nonisolated func cancel(requestIds: [String]) {
-        guard !requestIds.isEmpty, let center = notificationCenter else { return }
+        guard !requestIds.isEmpty else { return }
+        clearLastScheduledReminder(matching: requestIds)
+        guard let center = notificationCenter else { return }
         center.removePendingNotificationRequests(withIdentifiers: requestIds)
         center.removeDeliveredNotifications(withIdentifiers: requestIds)
     }
@@ -226,12 +299,46 @@ final class NotificationService: NSObject, ObservableObject, NotificationSchedul
 
     // MARK: - Helpers
 
+    private nonisolated func storeLastScheduledReminder(_ reminder: Reminder) {
+        reminderLock.lock()
+        lastScheduledReminder = reminder
+        reminderLock.unlock()
+    }
+
+    private nonisolated func readLastScheduledReminder() -> Reminder? {
+        reminderLock.lock()
+        let value = lastScheduledReminder
+        reminderLock.unlock()
+        return value
+    }
+
+    private nonisolated func clearLastScheduledReminder(matching requestIds: [String]) {
+        reminderLock.lock()
+        if let last = lastScheduledReminder, requestIds.contains(last.notificationRequestId) {
+            lastScheduledReminder = nil
+        }
+        reminderLock.unlock()
+    }
+
     private func openPopoverBestEffort() {
+        let popoverAlreadyVisible = NSApp.windows.contains { window in
+            guard window.isVisible, !WindowManager.shared.isManagedWindow(window) else { return false }
+            let className = String(describing: type(of: window))
+            guard !className.contains("NSStatusBarWindow") else { return false }
+            return className.contains("MenuBarExtra")
+                || className.contains("Popover")
+                || window.level.rawValue >= NSWindow.Level.popUpMenu.rawValue
+        }
+        if popoverAlreadyVisible {
+            NSApp.activate()
+            return
+        }
+
         for window in NSApp.windows {
             let className = String(describing: type(of: window))
             if className.contains("NSStatusBarWindow"),
                let button = findStatusButton(in: window.contentView) {
-                NSApp.activate(ignoringOtherApps: true)
+                NSApp.activate()
                 button.performClick(nil)
                 return
             }

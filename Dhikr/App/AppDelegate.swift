@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settings: settings,
             notifications: notifications,
             loginItem: loginItem,
+            clock: clock,
             windowManager: WindowManager.shared,
             wakeTimer: wakeTimer,
             isDemoMode: isDemoMode,
@@ -83,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         notifications.coordinator = coordinator
         notifications.settings = settings
+        notifications.configureDelegateAndCategories()
         WindowManager.shared.configure(env: environment)
 
         self.env = environment
@@ -114,11 +116,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeAppActivation()
         wireSettingsObservers()
 
-        env.evaluateRoutine()
-
         if !env.settings.onboardingComplete {
             WindowManager.show(.onboarding)
         }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -127,7 +131,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        prepareForQuitIfNeeded()
         activityMonitor.stop()
         wakeTimer.stop()
         if let activeAppObserver {
@@ -151,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let liveIds = await self.env.notifications.fetchLiveRequestIds()
             self.env.coordinator.reconcile(liveRequestIds: liveIds)
             await self.env.notifications.refreshAuthorizationAsync()
+            self.env.evaluateRoutine()
         }
     }
 
@@ -177,7 +181,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self else { return }
                 L10n.language = language
                 self.env.notifications.registerCategories()
+                self.env.notifications.reschedulePendingIfNeeded()
                 self.env.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        settings.$silent
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.env.notifications.reschedulePendingIfNeeded()
             }
             .store(in: &cancellables)
 
