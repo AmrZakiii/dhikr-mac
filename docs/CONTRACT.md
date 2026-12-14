@@ -244,3 +244,19 @@ Root of every scene applies `.environment(\.layoutDirection, settings.layoutDire
 `Fmt.interval(_ seconds:) -> String` ("8 min", "45 s"), `Fmt.countdown(to: Date, now: Date) -> String` ("07:59"),
 `Fmt.time(_ date:) -> String` (short local time), `Fmt.timesPhrase(_ n: Int) -> String` (Arabic "ردّد الذكر 10 مرات" / "Recite 10 times",
 with correct Arabic plural forms: 1 مرة واحدة, 2 مرتين, 3–10 مرات, 11+ مرة).
+
+### Additions (lead, round 2)
+- Windows are AppKit-managed (reliable from an accessory app): `WindowManager` (H3, `Dhikr/App/WindowManager.swift`) with
+  `show(.main)` / `show(.onboarding)` creating/reusing an `NSWindow` hosting SwiftUI (`NSHostingController`), applying the
+  same root environment modifiers, activating the app (`NSApp.activate(ignoringOtherApps: true)`). `env.openMain(tab)` and
+  `env.openOnboarding()` call it. `DhikrApp` keeps only the `MenuBarExtra` scene (+ an empty `Settings {}` if needed).
+- `env.closePopover()` (H3): dismisses the MenuBarExtra window (e.g. `NSApp.keyWindow?.close()` when it is the popover).
+- Plan editor API (N1, used by N2 for presets):
+  `enum PlanEditorContext: Equatable { case newSession; case editActiveSession; case editPreset(Preset?) }` and
+  `PlanEditorView(context: PlanEditorContext = .newSession, onDone: (() -> Void)? = nil)`.
+  `.editPreset(nil)` = create new preset; on Save calls `env.savePreset`. `.newSession` offers Start + Save as preset.
+  `.editActiveSession` shows a preview/confirmation before calling `coordinator.editPlan`.
+- Snapshots: each feature folder may add `<Folder>Snapshots.swift` (unique filename!) inside `#if SNAPSHOT`, defining
+  `register<Folder>Snapshots()`; the lead lists them in `Dhikr/App/SnapshotIndex.swift`. Workers tell the lead the function
+  names in their final report; MenuBar and MainWindow are pre-registered. Run `./scripts/snapshot.sh <filter>` and LOOK at
+  `build/snapshots/*.png` to verify layout in ar/en × light/dark.
