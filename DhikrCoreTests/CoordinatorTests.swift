@@ -812,4 +812,206 @@ final class CoordinatorTests: XCTestCase {
             XCTAssertEqual(sut.wake.lastDate, due)
         }
     }
+
+    func testCleanQuitAndQuickRelaunchAutoResumesWithoutBurst() throws {
+        let repo = InMemoryRepository()
+        let hb = FakeHeartbeat()
+        let sut1 = makeSUT(now: t0, repo: repo, heartbeat: hb)
+
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut1.clock.advance(by: 100)
+            sut1.coordinator.prepareForQuit()
+            XCTAssertTrue(hb.cleanShutdown)
+            XCTAssertEqual(sut1.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut1.coordinator.state?.session.pauseReasons, [.launchRecovery])
+        }
+
+        let relaunchTime = t0.addingTimeInterval(100 + 120)
+        let sut2 = makeSUT(now: relaunchTime, repo: repo, heartbeat: hb)
+        try MainActor.assumeIsolated {
+            sut2.coordinator.launch()
+            XCTAssertFalse(hb.cleanShutdown)
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .active)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [])
+            XCTAssertEqual(sut2.coordinator.state?.session.remainingActiveSeconds ?? -1, 500, accuracy: 0.001)
+
+            let reminder = try XCTUnwrap(sut2.coordinator.state?.reminder)
+            XCTAssertEqual(reminder.state, .scheduled)
+            XCTAssertGreaterThan(reminder.dueAt, relaunchTime)
+            XCTAssertEqual(reminder.dueAt.timeIntervalSince(relaunchTime), 250, accuracy: 0.001)
+            XCTAssertEqual(sut2.notifier.scheduledIds, [reminder.notificationRequestId])
+            XCTAssertNotNil(sut2.wake.lastDate)
+            XCTAssertEqual(sut2.wake.lastDate, relaunchTime.addingTimeInterval(60))
+        }
+    }
+
+    func testCleanQuitAndLateRelaunchPastWindowStaysPaused() throws {
+        let repo = InMemoryRepository()
+        let hb = FakeHeartbeat()
+        let sut1 = makeSUT(now: t0, repo: repo, heartbeat: hb)
+
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut1.clock.advance(by: 100)
+            sut1.coordinator.prepareForQuit()
+        }
+
+        let relaunchTime = t0.addingTimeInterval(100 + 601)
+        let sut2 = makeSUT(now: relaunchTime, repo: repo, heartbeat: hb)
+        MainActor.assumeIsolated {
+            sut2.coordinator.launch()
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [.launchRecovery])
+            XCTAssertEqual(sut2.coordinator.state?.session.remainingActiveSeconds ?? -1, 500, accuracy: 0.001)
+            XCTAssertTrue(sut2.notifier.scheduled.isEmpty)
+            XCTAssertNil(sut2.wake.lastDate)
+        }
+    }
+
+    func testCrashAndQuickRelaunchStaysPaused() throws {
+        let repo = InMemoryRepository()
+        let hb = FakeHeartbeat()
+        let sut1 = makeSUT(now: t0, repo: repo, heartbeat: hb)
+
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut1.clock.advance(by: 40)
+            sut1.coordinator.handleWake()
+            XCTAssertFalse(hb.cleanShutdown)
+            XCTAssertEqual(hb.lastHeartbeat, t0.addingTimeInterval(40))
+        }
+
+        let relaunchTime = t0.addingTimeInterval(40 + 60)
+        let sut2 = makeSUT(now: relaunchTime, repo: repo, heartbeat: hb)
+        MainActor.assumeIsolated {
+            sut2.coordinator.launch()
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [.launchRecovery])
+            XCTAssertEqual(sut2.coordinator.state?.session.remainingActiveSeconds ?? -1, 560, accuracy: 0.001)
+            XCTAssertTrue(sut2.notifier.scheduled.isEmpty)
+            XCTAssertNil(sut2.wake.lastDate)
+        }
+    }
+
+    func testManualPauseThenCleanQuitAndQuickRelaunchStaysPaused() throws {
+        let repo = InMemoryRepository()
+        let hb = FakeHeartbeat()
+        let sut1 = makeSUT(now: t0, repo: repo, heartbeat: hb)
+
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut1.clock.advance(by: 100)
+            XCTAssertTrue(sut1.coordinator.pauseByUser())
+            sut1.coordinator.prepareForQuit()
+            XCTAssertFalse(hb.cleanShutdown)
+        }
+
+        let relaunchTime = t0.addingTimeInterval(100 + 60)
+        let sut2 = makeSUT(now: relaunchTime, repo: repo, heartbeat: hb)
+        MainActor.assumeIsolated {
+            sut2.coordinator.launch()
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .paused)
+            XCTAssertNotEqual(sut2.coordinator.state?.session.state, .active)
+            XCTAssertTrue(sut2.coordinator.state?.session.pauseReasons.contains(.manual) == true)
+            XCTAssertTrue(sut2.notifier.scheduled.isEmpty)
+            XCTAssertNil(sut2.wake.lastDate)
+        }
+    }
+
+    func testCleanQuitAndQuickRelaunchDuringQuietHoursPausesForQuietHours() throws {
+        let cal = utcCalendar()
+        let qh = QuietHours(startMinutes: 22 * 60, endMinutes: 7 * 60)
+        let settings = CoordinatorSettings(silent: false, snoozeMinutes: 5, autoPause: true, quietHours: qh)
+        let start2158 = cal.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 21, minute: 58))!
+        let exit0700 = cal.date(from: DateComponents(year: 2026, month: 6, day: 2, hour: 7, minute: 0))!
+
+        let repo = InMemoryRepository()
+        let hb = FakeHeartbeat()
+        let sut1 = makeSUT(now: start2158, repo: repo, settings: settings, heartbeat: hb, calendar: cal)
+
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut1.clock.advance(by: 100) // 21:59:40, still outside quiet hours
+            sut1.coordinator.prepareForQuit()
+            XCTAssertEqual(sut1.coordinator.state?.session.pauseReasons, [.launchRecovery])
+            XCTAssertTrue(hb.cleanShutdown)
+        }
+
+        let relaunchTime = start2158.addingTimeInterval(100 + 60) // 22:00:40, inside quiet hours
+        let sut2 = makeSUT(now: relaunchTime, repo: repo, settings: settings, heartbeat: hb, calendar: cal)
+        MainActor.assumeIsolated {
+            sut2.coordinator.launch()
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [.quietHours])
+            XCTAssertEqual(sut2.coordinator.state?.session.remainingActiveSeconds ?? -1, 500, accuracy: 0.001)
+            XCTAssertTrue(sut2.notifier.scheduled.isEmpty)
+            XCTAssertEqual(sut2.wake.lastDate, exit0700)
+        }
+    }
+
+    func testCrashRecoveryAlreadyPausedLaunchRecoveryQuitDoesNotAutoResume() throws {
+        let repo = InMemoryRepository()
+        let hb = FakeHeartbeat()
+        let sut1 = makeSUT(now: t0, repo: repo, heartbeat: hb)
+
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut1.clock.advance(by: 40)
+            sut1.coordinator.handleWake()
+            XCTAssertFalse(hb.cleanShutdown)
+        }
+
+        // Crash and relaunch +60s -> paused with [.launchRecovery]
+        let relaunch1Time = t0.addingTimeInterval(40 + 60)
+        let sut2 = makeSUT(now: relaunch1Time, repo: repo, heartbeat: hb)
+        MainActor.assumeIsolated {
+            sut2.coordinator.launch()
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [.launchRecovery])
+
+            // User never resumes; advance 3600s and quit cleanly
+            sut2.clock.advance(by: 3600)
+            sut2.coordinator.prepareForQuit()
+            XCTAssertFalse(hb.cleanShutdown)
+        }
+
+        // Quick relaunch +60s after quitting an already-paused session -> must stay paused [.launchRecovery]
+        let relaunch2Time = relaunch1Time.addingTimeInterval(3600 + 60)
+        let sut3 = makeSUT(now: relaunch2Time, repo: repo, heartbeat: hb)
+        MainActor.assumeIsolated {
+            sut3.coordinator.launch()
+            XCTAssertEqual(sut3.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut3.coordinator.state?.session.pauseReasons, [.launchRecovery])
+            XCTAssertTrue(sut3.notifier.scheduled.isEmpty)
+            XCTAssertNil(sut3.wake.lastDate)
+        }
+    }
+
+    func testAutoResumeCommitFailureRepausesSessionWithoutSchedulingNotificationOrWake() throws {
+        let repo = InMemoryRepository()
+        let hb = FakeHeartbeat()
+        let sut1 = makeSUT(now: t0, repo: repo, heartbeat: hb)
+
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut1.clock.advance(by: 100)
+            sut1.coordinator.prepareForQuit()
+            XCTAssertTrue(hb.cleanShutdown)
+        }
+
+        let relaunchTime = t0.addingTimeInterval(100 + 60)
+        let sut2 = makeSUT(now: relaunchTime, repo: repo, heartbeat: hb)
+        MainActor.assumeIsolated {
+            repo.failNextSave = true
+            sut2.coordinator.launch()
+
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [.launchRecovery])
+            XCTAssertEqual(sut2.coordinator.state?.session.remainingActiveSeconds ?? -1, 500, accuracy: 0.001)
+            XCTAssertTrue(sut2.notifier.scheduled.isEmpty)
+            XCTAssertNil(sut2.wake.lastDate)
+            XCTAssertNotNil(sut2.coordinator.lastError)
+        }
+    }
 }

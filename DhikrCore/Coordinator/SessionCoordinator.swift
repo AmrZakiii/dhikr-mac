@@ -4,6 +4,8 @@ import Foundation
 /// Serializes all session mutations, persistence-before-effects, notifications, wake scheduling, and quiet hours.
 @MainActor
 public final class SessionCoordinator: ObservableObject {
+    public static let autoResumeWindow: TimeInterval = 600
+
     public let engine: SessionEngine
 
     @Published public private(set) var state: EngineState?
@@ -62,8 +64,17 @@ public final class SessionCoordinator: ObservableObject {
 
     // MARK: - Lifecycle
 
-    /// Restores persisted session on app launch, pausing any active session with `.launchRecovery`
-    /// anchored at `min(now, lastHeartbeat ?? now)`.
+    /// Restores persisted session on app launch.
+    ///
+    /// Automatically resumes a session after a quick, clean shutdown when `cleanShutdown == true`,
+    /// a prior heartbeat exists within `0...autoResumeWindow` seconds of `now`, and the persisted
+    /// session was unfinished and paused solely with `.launchRecovery` (captured before stripping
+    /// stale `.sleep`/`.inactive` reasons). Auto-resume removes `.launchRecovery` before applying
+    /// quiet hours and advancing the engine, so quiet hours still re-pause if active at `now`.
+    ///
+    /// For crashes, gaps exceeding `autoResumeWindow`, or sessions carrying any other pause reason,
+    /// active sessions are paused with `.launchRecovery` anchored at `min(now, lastHeartbeat ?? now)`
+    /// and paused sessions remain paused until the user resumes.
     public func launch() {
         hasLaunched = true
         let loaded: EngineState?
@@ -76,7 +87,9 @@ public final class SessionCoordinator: ObservableObject {
         }
 
         let now = clock.now()
-        let recoveryAnchor = min(now, heartbeatStore.lastHeartbeat ?? now)
+        let wasCleanShutdown = heartbeatStore.cleanShutdown
+        let previousHeartbeat = heartbeatStore.lastHeartbeat
+        let recoveryAnchor = min(now, previousHeartbeat ?? now)
         heartbeatStore.cleanShutdown = false
 
         guard var candidate = loaded else {
@@ -86,6 +99,9 @@ public final class SessionCoordinator: ObservableObject {
             wake.scheduleWake(at: nil)
             return
         }
+
+        let loadedSessionState = candidate.session.state
+        let loadedPauseReasons = candidate.session.pauseReasons
 
         var effects: [EngineEffect] = []
 
@@ -101,13 +117,34 @@ public final class SessionCoordinator: ObservableObject {
             effects.append(contentsOf: engine.pause(&candidate, reason: .launchRecovery, now: recoveryAnchor))
         }
 
+        let canAutoResume: Bool = {
+            guard wasCleanShutdown,
+                  let previousHeartbeat,
+                  !loadedSessionState.isFinished,
+                  loadedSessionState == .paused,
+                  loadedPauseReasons == [.launchRecovery] else {
+                return false
+            }
+            let gap = now.timeIntervalSince(previousHeartbeat)
+            return gap >= 0 && gap <= Self.autoResumeWindow
+        }()
+
+        if canAutoResume {
+            effects.append(contentsOf: engine.resume(&candidate, reasons: [.launchRecovery], now: now))
+        }
+
         effects.append(contentsOf: applyQuietHours(&candidate, now: now))
         effects.append(contentsOf: engine.advance(&candidate, now: now))
 
         if candidate != loaded || !effects.isEmpty {
             if !commit(candidate, effects: effects, now: now, updateHeartbeat: true) {
-                // Keep recovered (paused, heartbeat-anchored) state in memory so downtime is never consumed,
-                // cancel any live reminder, and retry persistence on the next successful commit.
+                // Keep recovered (paused, heartbeat-anchored) state in memory so downtime is never consumed;
+                // if auto-resume had activated the candidate, re-pause it so we never leave an active session
+                // without a scheduled notification or wake, cancel any prior live reminder, and retry
+                // persistence on the next successful commit.
+                if candidate.session.state == .active {
+                    _ = engine.pause(&candidate, reason: .launchRecovery, now: now)
+                }
                 state = candidate
                 let cancelOnly = compactedEffects(effects).filter {
                     if case .cancelNotification = $0 { return true }
@@ -129,10 +166,14 @@ public final class SessionCoordinator: ObservableObject {
     }
 
     /// Graceful shutdown hook: pauses any unfinished session with `.launchRecovery`, always cancels live
-    /// notifications even if persistence fails, and marks `cleanShutdown = true`.
+    /// notifications even if persistence fails, and sets `cleanShutdown` to mean "clean quit and safe to
+    /// auto-resume" (`true` when no unfinished session exists or the session was `.active` immediately before
+    /// the quit pause; `false` when it was already `.paused`).
     public func prepareForQuit() {
         let now = clock.now()
+        let cleanAndSafeToAutoResume: Bool
         if var candidate = state, !candidate.session.state.isFinished {
+            cleanAndSafeToAutoResume = candidate.session.state == .active
             let liveId = (candidate.reminder?.state.isLive == true) ? candidate.reminder?.notificationRequestId : nil
             let effects = engine.pause(&candidate, reason: .launchRecovery, now: now)
             if !commit(candidate, effects: effects, now: now, updateHeartbeat: true) {
@@ -142,9 +183,10 @@ public final class SessionCoordinator: ObservableObject {
                 wake.scheduleWake(at: nil)
             }
         } else {
+            cleanAndSafeToAutoResume = true
             wake.scheduleWake(at: nil)
         }
-        heartbeatStore.cleanShutdown = true
+        heartbeatStore.cleanShutdown = cleanAndSafeToAutoResume
     }
 
     /// Resets in-memory coordinator state after `repository.deleteAllData()`, canceling any live reminder.
