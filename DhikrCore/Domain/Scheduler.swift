@@ -14,10 +14,11 @@ public enum Scheduler {
     public static func remainingBatches(session: Session, events: [CompletionEvent]) -> Int {
         let counts = confirmedCountsByTarget(events: events)
         let batchSize = session.effectiveBatchSize
+        guard batchSize > 0 else { return 0 }
         return session.targets.reduce(0) { total, target in
             let rem = max(0, target.targetCount - (counts[target.id] ?? 0))
             guard rem > 0 else { return total }
-            return total + (rem + batchSize - 1) / batchSize
+            return total + (rem / batchSize + (rem % batchSize == 0 ? 0 : 1))
         }
     }
 

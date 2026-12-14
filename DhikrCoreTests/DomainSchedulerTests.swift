@@ -156,4 +156,18 @@ final class DomainSchedulerTests: XCTestCase {
         XCTAssertEqual(Scheduler.rotatedCursor(after: 2, targetCount: 3), 0)
         XCTAssertEqual(Scheduler.rotatedCursor(after: 0, targetCount: 0), 0)
     }
+
+    func testRemainingBatchesIntMaxDoesNotTrap() {
+        let idA = UUID(uuidString: "00000000-0000-0000-0000-000000000041")!
+        let maxBoth = makeSession(mode: .grouped, batchSize: Int.max, targets: [
+            (idA, "A", Int.max),
+        ])
+        XCTAssertEqual(Scheduler.remainingBatches(session: maxBoth, events: []), 1)
+        XCTAssertEqual(Scheduler.nextBatch(session: maxBoth, events: [])?.count, Int.max)
+
+        let batchOne = makeSession(mode: .grouped, batchSize: 1, targets: [
+            (idA, "A", Int.max),
+        ])
+        XCTAssertEqual(Scheduler.remainingBatches(session: batchOne, events: []), Int.max)
+    }
 }

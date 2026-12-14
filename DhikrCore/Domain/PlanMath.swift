@@ -55,6 +55,9 @@ public enum SeedPhrases {
 public enum PlanMath {
     public static let minDurationSeconds: TimeInterval = 300
     public static let maxDurationSeconds: TimeInterval = 86_400
+    public static let minBatchSize: Int = 1
+    public static let maxBatchSize: Int = 10_000
+    public static let maxTargetCount: Int = 100_000
     public static let defaultMinInterval: TimeInterval = 120
     public static let defaultFrequentFloor: TimeInterval = 15
 
@@ -95,7 +98,8 @@ public enum PlanMath {
         }
 
         let effectiveBatch = plan.effectiveBatchSize
-        let batchValid = effectiveBatch >= 1
+        // Cap batchSize to 1...10_000 to prevent overflow and impractical batch counts.
+        let batchValid = effectiveBatch >= minBatchSize && effectiveBatch <= maxBatchSize
         if !batchValid {
             errors.append(.invalidBatchSize)
         }
@@ -105,8 +109,10 @@ public enum PlanMath {
         var positiveCount = 0
         var total = 0
 
+        // Targets > maxTargetCount (100_000) are rejected with the existing `.negativeTarget`
+        // error (no new PlanError cases allowed) to prevent Int overflow in totals/batches.
         for entry in plan.entries {
-            if entry.target < 0 {
+            if entry.target < 0 || entry.target > maxTargetCount {
                 hasNegative = true
                 continue
             }
@@ -133,7 +139,7 @@ public enum PlanMath {
         if batchValid && total > 0 {
             batchCount = plan.entries.reduce(0) { sum, entry in
                 guard entry.target > 0 else { return sum }
-                return sum + (entry.target + effectiveBatch - 1) / effectiveBatch
+                return sum + (entry.target / effectiveBatch + (entry.target % effectiveBatch == 0 ? 0 : 1))
             }
         } else {
             batchCount = 0

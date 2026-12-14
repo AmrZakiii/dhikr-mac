@@ -181,4 +181,53 @@ final class DomainPlanMathTests: XCTestCase {
             XCTAssertEqual(err as? PlanError, .intervalTooShort)
         }
     }
+
+    func testBatchAndTargetCapsAndIntMaxDoNotTrap() {
+        let validEntry = PlanEntry(phraseId: nil, phraseSnapshot: SeedPhrases.all[0].ar, target: 100_000)
+
+        // Boundary valid caps: batch 10_000, target 100_000
+        let atCaps = Plan(entries: [validEntry], durationSeconds: 3600, batchSize: 10_000, mode: .grouped)
+        let atCapsPreview = PlanMath.preview(atCaps, allowFrequent: false)
+        XCTAssertTrue(atCapsPreview.errors.isEmpty)
+        XCTAssertEqual(atCapsPreview.batchCount, 10)
+        XCTAssertNoThrow(try PlanMath.validate(atCaps, allowFrequent: false))
+
+        // Batch > 10_000 -> .invalidBatchSize
+        let overBatch = Plan(entries: [validEntry], durationSeconds: 3600, batchSize: 10_001, mode: .grouped)
+        XCTAssertThrowsError(try PlanMath.validate(overBatch, allowFrequent: false)) { err in
+            XCTAssertEqual(err as? PlanError, .invalidBatchSize)
+        }
+
+        // Target > 100_000 -> .negativeTarget
+        let overTarget = Plan(
+            entries: [PlanEntry(phraseId: nil, phraseSnapshot: SeedPhrases.all[0].ar, target: 100_001)],
+            durationSeconds: 3600,
+            batchSize: 10,
+            mode: .grouped
+        )
+        XCTAssertThrowsError(try PlanMath.validate(overTarget, allowFrequent: false)) { err in
+            XCTAssertEqual(err as? PlanError, .negativeTarget)
+        }
+
+        // Int.max batch and Int.max target -> errors without overflow trap
+        let intMaxPlan = Plan(
+            entries: [PlanEntry(phraseId: nil, phraseSnapshot: SeedPhrases.all[0].ar, target: Int.max)],
+            durationSeconds: 3600,
+            batchSize: Int.max,
+            mode: .grouped
+        )
+        let intMaxPreview = PlanMath.preview(intMaxPlan, allowFrequent: false)
+        XCTAssertTrue(intMaxPreview.errors.contains(.invalidBatchSize))
+        XCTAssertTrue(intMaxPreview.errors.contains(.negativeTarget))
+        XCTAssertEqual(intMaxPreview.batchCount, 0)
+
+        // Single mode ignores batchSize Int.max (effectiveBatchSize == 1)
+        let singleMaxBatch = Plan(
+            entries: [PlanEntry(phraseId: nil, phraseSnapshot: SeedPhrases.all[0].ar, target: 10)],
+            durationSeconds: 3600,
+            batchSize: Int.max,
+            mode: .single
+        )
+        XCTAssertNoThrow(try PlanMath.validate(singleMaxBatch, allowFrequent: false))
+    }
 }

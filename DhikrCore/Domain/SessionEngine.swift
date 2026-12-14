@@ -39,6 +39,7 @@ public struct TargetEdit: Equatable, Hashable, Sendable {
 }
 
 public struct SessionEngine: Sendable {
+    public static let maxTotalDurationSeconds: TimeInterval = 7 * 86_400
     public var config: EngineConfig
 
     public init(config: EngineConfig = EngineConfig()) {
@@ -190,9 +191,9 @@ public struct SessionEngine: Sendable {
                 break
             }
 
-            // 2. Scheduled or snoozed due -> pending (only if due within budget deadline).
+            // 2. Scheduled or snoozed due -> pending (including late wakes past deadline).
             if var reminder = state.reminder, reminder.state.isLive {
-                if reminder.state == .scheduled && now >= reminder.dueAt && reminder.dueAt <= deadline {
+                if reminder.state == .scheduled && now >= reminder.dueAt {
                     reminder.state = .pending
                     reminder.expiresAt = pendingExpiry(
                         from: reminder.dueAt,
@@ -203,7 +204,7 @@ public struct SessionEngine: Sendable {
                     changed = true
                 } else if reminder.state == .snoozed {
                     let snoozeDate = reminder.snoozedUntil ?? reminder.dueAt
-                    if now >= snoozeDate && snoozeDate <= deadline {
+                    if now >= snoozeDate {
                         reminder.state = .pending
                         reminder.expiresAt = pendingExpiry(
                             from: snoozeDate,
@@ -276,7 +277,8 @@ public struct SessionEngine: Sendable {
         _ state: inout EngineState,
         reminderId: UUID,
         generation: Int,
-        now: Date
+        now: Date,
+        timeZone: TimeZone? = nil
     ) -> [EngineEffect] {
         guard state.session.state == .active else { return [] }
         guard var reminder = state.reminder,
@@ -306,20 +308,23 @@ public struct SessionEngine: Sendable {
         let rem = Scheduler.remaining(target, events: state.events)
         let credited = min(reminder.count, rem)
 
-        let event = CompletionEvent(
-            id: config.makeID(),
-            sessionId: state.session.id,
-            targetId: target.id,
-            phraseId: target.phraseId,
-            phraseSnapshot: target.phraseSnapshot,
-            count: credited,
-            source: .notification,
-            reminderId: reminder.id,
-            generation: reminder.generation,
-            createdAt: now,
-            timezoneId: state.session.timezoneId
-        )
-        state.events.append(event)
+        if credited > 0 {
+            let resolvedTimeZoneId = (timeZone ?? TimeZone(identifier: state.session.timezoneId) ?? .current).identifier
+            let event = CompletionEvent(
+                id: config.makeID(),
+                sessionId: state.session.id,
+                targetId: target.id,
+                phraseId: target.phraseId,
+                phraseSnapshot: target.phraseSnapshot,
+                count: credited,
+                source: .notification,
+                reminderId: reminder.id,
+                generation: reminder.generation,
+                createdAt: now,
+                timezoneId: resolvedTimeZoneId
+            )
+            state.events.append(event)
+        }
 
         reminder.state = .confirmed
         reminder.handledAt = now
@@ -407,7 +412,8 @@ public struct SessionEngine: Sendable {
         _ state: inout EngineState,
         targetId: UUID,
         count: Int,
-        now: Date
+        now: Date,
+        timeZone: TimeZone? = nil
     ) -> (credited: Int, effects: [EngineEffect]) {
         guard count >= 1 else { return (0, []) }
         guard state.session.state == .active || state.session.state == .paused else { return (0, []) }
@@ -417,6 +423,7 @@ public struct SessionEngine: Sendable {
         let credited = min(count, oldRemaining)
         guard credited > 0 else { return (0, []) }
 
+        let resolvedTimeZoneId = (timeZone ?? TimeZone(identifier: state.session.timezoneId) ?? .current).identifier
         let event = CompletionEvent(
             id: config.makeID(),
             sessionId: state.session.id,
@@ -428,12 +435,13 @@ public struct SessionEngine: Sendable {
             reminderId: nil,
             generation: nil,
             createdAt: now,
-            timezoneId: state.session.timezoneId
+            timezoneId: resolvedTimeZoneId
         )
         state.events.append(event)
 
         let newRemaining = oldRemaining - credited
         var effects: [EngineEffect] = []
+        var reissuedRequestId: String? = nil
 
         if var reminder = state.reminder, reminder.state.isLive, reminder.targetId == targetId {
             if newRemaining == 0 {
@@ -448,15 +456,36 @@ public struct SessionEngine: Sendable {
                 reminder.count = min(state.session.effectiveBatchSize, newRemaining)
                 if reminder.state == .pending {
                     reminder.dueAt = now
+                    let deadline = activeDeadline(for: state.session) ?? now
+                    reminder.expiresAt = pendingExpiry(
+                        from: now,
+                        plannedInterval: reminder.plannedInterval,
+                        deadline: deadline
+                    )
                 }
                 state.reminder = reminder
+                reissuedRequestId = reminder.notificationRequestId
                 effects.append(.cancelNotification(requestId: oldRequestId))
                 effects.append(.scheduleNotification(reminder))
             }
         }
 
         if state.session.state == .active {
-            effects.append(contentsOf: advance(&state, now: now))
+            let advanceEffects = advance(&state, now: now)
+            if let reqId = reissuedRequestId,
+               advanceEffects.contains(.cancelNotification(requestId: reqId)) {
+                // Avoid emitting a schedule+cancel pair for the same new requestId in one call.
+                effects.removeAll { effect in
+                    if case .scheduleNotification(let scheduled) = effect,
+                       scheduled.notificationRequestId == reqId {
+                        return true
+                    }
+                    return false
+                }
+                effects.append(contentsOf: advanceEffects.filter { $0 != .cancelNotification(requestId: reqId) })
+            } else {
+                effects.append(contentsOf: advanceEffects)
+            }
         } else if state.session.state == .paused && remainingBatches(in: state) == 0 {
             state.session.state = .completed
             state.session.endedAt = now
@@ -535,21 +564,25 @@ public struct SessionEngine: Sendable {
         }
         guard remainingBatches(in: state) > 0 else { return [] }
 
+        let headroom = max(0, Self.maxTotalDurationSeconds - state.session.totalDurationSeconds)
+        let allowed = min(seconds, headroom)
+        guard allowed > 0 else { return [] }
+
         switch state.session.state {
         case .active:
-            state.session.remainingActiveSeconds = remainingActive(in: state, now: now) + seconds
-            state.session.totalDurationSeconds += seconds
+            state.session.remainingActiveSeconds = remainingActive(in: state, now: now) + allowed
+            state.session.totalDurationSeconds += allowed
             state.session.lastActiveAt = now
             return advance(&state, now: now)
 
         case .paused:
-            state.session.remainingActiveSeconds += seconds
-            state.session.totalDurationSeconds += seconds
+            state.session.remainingActiveSeconds += allowed
+            state.session.totalDurationSeconds += allowed
             return []
 
         case .timeExpired:
-            state.session.totalDurationSeconds += seconds
-            state.session.remainingActiveSeconds = max(0, state.session.remainingActiveSeconds) + seconds
+            state.session.totalDurationSeconds += allowed
+            state.session.remainingActiveSeconds = max(0, state.session.remainingActiveSeconds) + allowed
             state.session.state = .active
             state.session.endedAt = nil
             state.session.lastActiveAt = now
@@ -581,16 +614,26 @@ public struct SessionEngine: Sendable {
         let newMode = mode ?? state.session.mode
         let newBatchSize = batchSize ?? state.session.batchSize
         let effectiveBatch = newMode == .single ? 1 : newBatchSize
-        if effectiveBatch < 1 {
+        // Cap batchSize at PlanMath.maxBatchSize (10_000) to avoid overflow.
+        if effectiveBatch < PlanMath.minBatchSize || effectiveBatch > PlanMath.maxBatchSize {
             throw PlanError.invalidBatchSize
+        }
+
+        // Deduplicate repeated non-nil targetIds, silently keeping only the FIRST edit.
+        var seenEditTargetIds: Set<UUID> = []
+        let dedupedEdits = edits.filter { edit in
+            guard let tid = edit.targetId else { return true }
+            return seenEditTargetIds.insert(tid).inserted
         }
 
         let existingById = Dictionary(uniqueKeysWithValues: state.session.targets.map { ($0.id, $0) })
         var keptExistingIds: Set<UUID> = []
         var assembledTargets: [SessionTarget] = []
 
-        for edit in edits {
-            if edit.targetCount < 0 {
+        // Targets > PlanMath.maxTargetCount (100_000) are rejected with existing `.negativeTarget`
+        // (no new PlanError cases allowed).
+        for edit in dedupedEdits {
+            if edit.targetCount < 0 || edit.targetCount > PlanMath.maxTargetCount {
                 throw PlanError.negativeTarget
             }
             if let tid = edit.targetId, let existing = existingById[tid] {
@@ -627,7 +670,7 @@ public struct SessionEngine: Sendable {
             }
         }
 
-        guard edits.contains(where: { $0.targetCount > 0 }) else {
+        guard dedupedEdits.contains(where: { $0.targetCount > 0 }) else {
             throw PlanError.noPositiveTarget
         }
 

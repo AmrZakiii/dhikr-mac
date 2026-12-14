@@ -181,3 +181,66 @@ public struct CoordinatorSettings { var silent: Bool; var snoozeMinutes: Int; va
 - `public struct HistoryStats` built by `HistoryStats.compute(events:, now:, calendar:)`: `today`, `last7: [(day: Date, total: Int)]`
   oldest→today (zeros included), `week` (sum of last7), `lifetime`. Day of an event = its createdAt in the calendar
   of its own `timezoneId` (fallback calendar.timeZone). Counts only events (reversals subtract).
+
+---------------------------------------------------------------------------------------------------
+## App layer (Dhikr/, SwiftUI + AppKit). Single module "Dhikr" (DhikrCore sources compiled in).
+
+### Ownership
+- H3 (hydrogen): `Dhikr/App/*`, `Dhikr/Services/*`, `Dhikr/Resources/{ar,en}.lproj/Common.strings`.
+- N1 (neon):     `Dhikr/Features/MenuBar/*`, `Features/ManualCounter/*`, `Features/PlanEditor/*`, `Features/Onboarding/*`,
+                 `Resources/{ar,en}.lproj/Popover.strings`, `Plan.strings`, `Onboarding.strings`.
+- N2 (neon):     `Dhikr/Features/History/*`, `Features/Presets/*`, `Features/Settings/*`, `Features/MainWindow/*`,
+                 `Resources/{ar,en}.lproj/History.strings`, `Presets.strings`, `Settings.strings`.
+- N0 (neon):     `Dhikr/DesignSystem/*` (done first; others only USE it).
+Stub files under Features/ created by the lead are OWNED by the worker of that folder (replace them freely).
+
+### Root views (names fixed; H3 references them, N1/N2 implement)
+- `struct PopoverRootView: View` (N1) — content of MenuBarExtra(.window), width 360, adaptive height (ScrollView if needed).
+- `struct OnboardingView: View` (N1) — shown in window id "onboarding" on first launch.
+- `struct MainWindowView: View` (N2) — window id "main": sidebar/segmented tabs Plan | History | Presets | Settings,
+  selected via `env.mainTab` (`enum MainTab: String { plan, history, presets, settings }`, defined by H3).
+  The Plan tab hosts N1's `struct PlanEditorView: View`.
+
+### Environment (H3) — injected with `.environmentObject(env)` into every scene
+`@MainActor final class AppEnvironment: ObservableObject` with:
+- `let coordinator: SessionCoordinator`, `let repository: DhikrRepository`, `let settings: SettingsStore`,
+  `let notifications: NotificationService`, `let loginItem: LoginItemService`
+- `@Published var mainTab: MainTab`, `@Published var phrases: [Phrase]`, `@Published var presets: [Preset]`,
+  `@Published var routine: Routine?`, `@Published var routineOffer: RoutineDecision` (.none when nothing to show)
+- `func openMain(_ tab: MainTab)`, `func openOnboarding()`, `func quit()` (coordinator.prepareForQuit then NSApp.terminate)
+- `func savePhrases(_:)`, `func addCustomPhrase(textAr: String, textEn: String?) throws -> Phrase` (trim, reject blank),
+  `func deletePhrase(id:)` (custom only), `func savePreset(_:)`, `func deletePreset(id:)`, `func duplicatePreset(id:)`,
+  `func saveRoutine(_:)`, `func defaultPlan() -> Plan` (last used plan from settings, else seed targets / 8h / B10 / smartMix),
+  `func rememberLastPlan(_:)`, `func resetAllData() throws` (history + sessions; caller must confirm first)
+- `func displayName(ofPreset: Preset) -> String` (localizes "morning"/"work"/"evening" keys, else raw name)
+
+`final class SettingsStore: ObservableObject` (UserDefaults, `@Published` properties, persisted on set):
+`language: AppLanguage (.ar/.en, default .ar)`, `appearance: AppAppearance (.system/.light/.dark)`,
+`displayMode: MenuBarDisplay (.iconOnly/.progress/.countdown)`, `silent: Bool (false)`, `snoozeMinutes: Int (5; 5/15/30)`,
+`autoPause: Bool (true)`, `quietHoursEnabled: Bool (false)`, `quietStartMinutes: Int (22*60)`, `quietEndMinutes: Int (6*60)`,
+`onboardingComplete: Bool`, `doneShortcutEnabled: Bool (true)`, `lastPlan: Plan?`.
+`var layoutDirection: LayoutDirection` (.rightToLeft for ar), `var locale: Locale`, `var colorScheme: ColorScheme?`.
+
+`NotificationService` (ObservableObject): `@Published var authorization: NotificationAuth (.notDetermined/.denied/.authorized/.provisional)`,
+`func requestAuthorization() async -> Bool`, `func refreshAuthorization()`, `func openSystemSettings()`,
+`func sendTestNotification()` (DEBUG + Settings "Test": content clearly marked test, category without Done credit — test never
+touches the coordinator). Implements `NotificationScheduling`. Category "DHIKR_REMINDER" with actions DONE ("تم الذكر"/"Done",
+foreground false) and SNOOZE ("بعد N دقائق"/"In N min"). Delegate: DONE ⇒ coordinator.confirm(requestId:), SNOOZE ⇒ snooze,
+default tap ⇒ open popover/pending card (do NOT confirm), dismiss ⇒ nothing. willPresent ⇒ [.banner, .list, (.sound unless silent)].
+`LoginItemService` (ObservableObject): `@Published var status: LoginItemStatus (.enabled/.disabled/.requiresApproval/.unavailable)`,
+`func setEnabled(_:)`, `func openLoginItemsSettings()`.
+
+### Localization
+`enum L10n { static func t(_ key: String, _ table: String = "Common", _ args: CVarArg...) -> String }` (H3) resolves against
+the bundle's `<lang>.lproj/<table>.strings` for `settings.language` (runtime switch, no relaunch); missing key ⇒ returns key.
+Views call e.g. `Text(L10n.t("popover.start", "Popover"))`. Every visible string goes through L10n — Arabic AND English
+provided for every key. Numbers: use `Text("\(n)")` / `.monospacedDigit()` with the environment locale (Arabic UI may show
+Western digits — keep Western digits for clarity/consistency; do not reverse numerals manually).
+Root of every scene applies `.environment(\.layoutDirection, settings.layoutDirection)`, `.environment(\.locale, settings.locale)`,
+`.preferredColorScheme(settings.colorScheme)`.
+
+### Formatting helpers (H3, Dhikr/Services/Formatters.swift)
+`Fmt.duration(_ seconds: TimeInterval) -> String` ("8 h", "1 h 30 min", "45 min" localized),
+`Fmt.interval(_ seconds:) -> String` ("8 min", "45 s"), `Fmt.countdown(to: Date, now: Date) -> String` ("07:59"),
+`Fmt.time(_ date:) -> String` (short local time), `Fmt.timesPhrase(_ n: Int) -> String` (Arabic "ردّد الذكر 10 مرات" / "Recite 10 times",
+with correct Arabic plural forms: 1 مرة واحدة, 2 مرتين, 3–10 مرات, 11+ مرة).
