@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability (Private)
+    url: https://github.com/AmrZakiii/dhikr-mac/security/advisories/new
+    about: Report security issues privately via GitHub Security Advisories
+  - name: Contributing & Translation Guide
+    url: https://github.com/AmrZakiii/dhikr-mac/blob/main/CONTRIBUTING.md
+    about: Setup, build/test commands, architecture rules, and localization guide

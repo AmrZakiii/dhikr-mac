@@ -1,0 +1,56 @@
+name: Translation / Localization
+description: Add a new language or improve existing Arabic/English copy
+title: "[L10n]: "
+labels: ["localization"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping make **ذِكْر (Dhikr)** accessible to more people!
+        See the **Translation Guide** in [CONTRIBUTING.md](https://github.com/AmrZakiii/dhikr-mac/blob/main/CONTRIBUTING.md#translation-guide) for how `.lproj` tables and `AppLanguage` are structured.
+
+  - type: input
+    id: language
+    attributes:
+      label: Language & locale code
+      description: Language name and BCP-47 / Apple `.lproj` code.
+      placeholder: "Turkish (tr) / Urdu (ur) / Indonesian (id) / French (fr)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: direction
+    attributes:
+      label: Text direction
+      options:
+        - Left-to-Right (LTR)
+        - Right-to-Left (RTL)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type of contribution
+      options:
+        - Add a new language
+        - Improve or fix existing Arabic translation
+        - Improve or fix existing English translation
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Notes on pluralization rules, terminology choices, or specific strings to fix.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Readiness
+      options:
+        - label: I can contribute a PR for this translation (or review one)
+        - label: I have checked the Translation Guide in CONTRIBUTING.md

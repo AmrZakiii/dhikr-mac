@@ -1,0 +1,41 @@
+name: Feature Request
+description: Propose a thoughtful improvement or new capability for Dhikr
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We love thoughtful ideas that keep **ذِكْر (Dhikr)** calm, native, private, and helpful!
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow or need would this help with?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this working in Dhikr.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Alignment with Dhikr's principles
+      description: Check what applies (no worries if you are unsure — we can discuss!).
+      options:
+        - label: Works 100% offline with no tracking or accounts
+        - label: Keeps confirmation honest (never infers recitation without user confirmation)
+        - label: Avoids points, streaks, leaderboards, or prescriptive religious claims
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context or mockups
+      description: Any examples, references, or screenshots.

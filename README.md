@@ -1,179 +1,273 @@
+<div align="center">
+
+<img src="docs/screenshots/app-icon.png" alt="Dhikr for Mac app icon" width="128" height="128">
+
 # ذِكْر — Dhikr for Mac
 
-**ذِكْر (Dhikr)** is a calm, Arabic-first, native macOS menu-bar application that helps you remember to recite dhikr during normal Mac use. You choose your phrases, set a personal target for each phrase, and pick a session duration; Dhikr distributes small recitation batches across your active time and delivers gentle native notifications with one-click confirmation. A confirmation records only what you explicitly confirm reciting — progress is never inferred from elapsed time, notification delivery, dismissal, or speech. Personal targets and routine labels are organizational examples, not religious prescriptions.
+**A calm, Arabic-first menu-bar companion that gently reminds you to remember Allah throughout your day — one click, back to work.**
 
-## Privacy
+<p>
+  <img src="https://img.shields.io/badge/macOS-14%2B-193E35?logo=apple&logoColor=white" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white" alt="Swift 5">
+  <img src="https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-0D96F6" alt="SwiftUI + AppKit">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/100%25-Offline-193E35" alt="100% offline">
+  <img src="https://img.shields.io/badge/Tracking-None-50866C" alt="No tracking">
+</p>
+<p>
+  <a href="https://github.com/AmrZakiii/dhikr-mac/releases"><img src="https://img.shields.io/github/v/release/AmrZakiii/dhikr-mac" alt="Latest Release"></a>
+  <a href="https://github.com/AmrZakiii/dhikr-mac/actions/workflows/ci.yml"><img src="https://github.com/AmrZakiii/dhikr-mac/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
+  <a href="https://github.com/AmrZakiii/dhikr-mac/stargazers"><img src="https://img.shields.io/github/stars/AmrZakiii/dhikr-mac?style=social" alt="GitHub Stars"></a>
+</p>
 
-- **Local-first and completely offline:** No account, network connection, cloud sync, AI, analytics, telemetry, subscriptions, or advertising.
-- **Minimal privileges:** Requests only macOS User Notifications (and optional Launch at Login). No networking, microphone, speech recognition, accessibility, or private API entitlements.
-- **On-device storage:** Session history, phrases, presets, and routine configuration are stored locally at `~/Library/Application Support/Dhikr/store.json`. Preferences are stored in `UserDefaults` under `app.dhikr.mac`. Standard macOS filesystem and backup protections apply.
+<p>
+  <a href="#download--install">Download</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="#العربية">العربية</a>
+</p>
 
-## Requirements
+</div>
 
-- **macOS 14.0+** (`LSMinimumSystemVersion` = `14.0`)
-- **Apple silicon or Intel**: the build is a universal binary (`arm64` + `x86_64`). Set `DHIKR_ARCHS=arm64` for a faster single-architecture build.
-- **Build tools (no Xcode required):** Apple Command Line Tools (`swiftc`, `iconutil`, `codesign`) with SDK `/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk` (override with `DHIKR_SDK=/path/to/MacOSX.sdk`)
-- **App identity:** Bundle identifier `app.dhikr.mac`, `LSUIElement = true` (menu-bar accessory app with no Dock icon)
+---
 
-## Install
+## Why Dhikr?
 
-Install directly to `~/Applications/Dhikr.app` and launch:
+Hours at a desk pass quickly, and it is easy to go a whole workday without pausing to remember Allah. **ذِكْر (Dhikr)** sits quietly in your macOS menu bar, splits the personal dhikr targets you choose into small, manageable batches across your active time, and sends gentle native reminders you can confirm in a single click.
+
+- **Honest confirmation:** Progress records only what you explicitly confirm reciting — it is never inferred from elapsed time, notification delivery, dismissal, or speech.
+- **Organizational, not prescriptive:** Suggested phrases, numerical targets, and routine labels are simply personal organizational examples — never religious prescriptions or claims of Sunnah counts.
+- **Zero pressure:** No streaks, points, leaderboards, badges, or moral judgment — just a calm companion for your remembrance.
+
+## Screenshots
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/popover-active-ar-dark.png" alt="Active session menu-bar popover in Arabic dark mode" width="360"><br>
+      <sub>Active session popover (Arabic · Dark)</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/popover-pending-ar-light.png" alt="Pending reminder card in menu-bar popover in Arabic light mode" width="360"><br>
+      <sub>Pending reminder card (Arabic · Light)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/popover-idle-en-light.png" alt="Idle session setup in menu-bar popover in English light mode" width="360"><br>
+      <sub>Quick session setup (English · Light)</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/onboarding-welcome-ar-dark.png" alt="First-launch onboarding welcome screen in Arabic dark mode" width="360"><br>
+      <sub>First-launch onboarding (Arabic · Dark)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/main-history-ar-light.png" alt="History view with 7-day chart and per-phrase progress in Arabic light mode" width="360"><br>
+      <sub>History &amp; 7-day chart (Arabic · Light)</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/main-history-en-dark.png" alt="History view with today, 7-day, and lifetime statistics in English dark mode" width="360"><br>
+      <sub>History &amp; statistics (English · Dark)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/main-presets-ar-light.png" alt="Personal presets list in Arabic light mode" width="360"><br>
+      <sub>Personal presets (Arabic · Light)</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/main-settings-en-light.png" alt="Settings window in English light mode" width="360"><br>
+      <sub>Settings &amp; preferences (English · Light)</sub>
+    </td>
+  </tr>
+</table>
+</div>
+
+## Features
+
+**Menu Bar & Sessions**
+- **Calm menu-bar popover:** Lives in the menu bar (`LSUIElement`, no Dock icon) with a progress ring, completed/remaining counts, next phrase, and live countdown. Choose icon-only, progress (`completed/total`), or next-reminder countdown in the menu bar.
+- **Flexible plan editor:** Configure per-phrase targets, toggle seed phrases, or add custom Arabic/English phrases with full diacritic support and clean multi-line wrapping. Live schedule preview calculates total recitations, batch count, approximate interval, and warns before starting frequent schedules.
+- **Three scheduling modes:** **Smart Mix** (deterministic round-robin rotation across enabled phrases), **Grouped** (completes one phrase at a time in order), and **Single** (one recitation per reminder).
+
+**Reminders & Confirmation**
+- **Native macOS notifications:** Delivered through `UNUserNotificationCenter` with **Done** (`تم الذكر`) and **Snooze** (`5 / 15 / 30 min`) actions, optional silent mode, and at most one live reminder at a time (no notification queue storms).
+- **Always-reachable pending card + `⌘↩`:** Due reminders remain accessible in the menu-bar popover with Done, Snooze, and Skip actions and a toggleable local **`⌘↩`** Done shortcut — so dismissing a banner never hides your reminder.
+- **Manual counter:** Log recitations manually during an active or paused session (automatically adjusting or reissuing overlapping pending reminders to prevent double credit) or standalone outside any session.
+
+**Life-Aware Pauses & Reliability**
+- **Pause, resume & quiet hours:** Pause and resume manually, auto-pause on system sleep, display sleep, screen lock, or fast user switch, and configure midnight-wrapping **Quiet Hours**. Waking up or leaving quiet hours never overrides an explicit manual pause.
+- **Crash- & quit-safe sessions:** Active duration is tracked as a persisted time budget rather than an in-memory countdown. After a quit or unexpected termination, unfinished sessions restore paused (`launchRecovery`) with confirmed counts intact and orphan OS notifications cleared.
+
+**History, Presets & Routine**
+- **Honest history & stats:** View Today, 7-day, and Lifetime totals derived strictly from confirmed completion events, a 7-day bar chart with accessible text/table values, per-phrase progress, and previous sessions grouped by each event's local timezone.
+- **Presets & daily routine:** Save, duplicate, and edit personal plan templates (seeded with Morning, Work, and Evening examples) and enable an optional calendar/DST-safe daily routine that triggers at most once per local day and never overwrites an active session.
+
+**Language, Appearance & Accessibility**
+- **Arabic-first (RTL) & English (LTR):** Switch languages at runtime without relaunching, with natural Arabic pluralization (`مرة واحدة` / `مرتين` / `مرات` / `مرة`) and tabular numerals.
+- **Native macOS polish:** System, Light, and Dark appearances, opt-in **Launch at Login** (`SMAppService.mainApp`), VoiceOver labels, strengthened Increase Contrast borders/dividers, Reduce Motion support, and scalable text layouts.
+
+## Download & Install
+
+### From GitHub Releases (recommended)
+
+1. Download **`Dhikr-1.0.0.zip`** (universal macOS binary: Apple silicon + Intel, requires **macOS 14.0+**) from the [GitHub Releases](https://github.com/AmrZakiii/dhikr-mac/releases) page.
+2. Unzip the archive and move **`Dhikr.app`** into `/Applications` (recommended if you enable **Launch at Login**) or `~/Applications`.
+3. Launch `Dhikr.app` and allow notifications when prompted during onboarding so reminders can be delivered.
+
+> **First-launch Gatekeeper note:** Because this release is ad-hoc signed and not yet notarized with an Apple Developer ID, macOS Gatekeeper may block the first launch. Right-click **`Dhikr.app`** → **Open**, or allow it under **System Settings → Privacy & Security → Open Anyway**.
+
+### Install from source
 
 ```zsh
+git clone https://github.com/AmrZakiii/dhikr-mac.git
+cd dhikr-mac
+export DHIKR_SDK=$(xcrun --show-sdk-path)
 zsh scripts/install.sh
 ```
 
-Pass `--rebuild` to force a fresh release build before installing:
+`scripts/install.sh` builds a release `build/Dhikr.app` (pass `--rebuild` to force a fresh build), quits any running `Dhikr` instance, copies the bundle to `~/Applications/Dhikr.app`, and opens it.
+
+## Privacy
+
+- **100% offline, local-first:** No account, no network requests, no cloud sync, no AI, no analytics or telemetry, no subscriptions, and no advertising.
+- **Minimal privileges:** Requests only macOS User Notifications (and optional Launch at Login). No networking, microphone, speech recognition, accessibility, or private API entitlements.
+- **On-device storage:** Session history, phrases, presets, and routine settings live at `~/Library/Application Support/Dhikr/store.json`. Preferences are stored in `UserDefaults` under `app.dhikr.mac`. Standard macOS filesystem and backup protections apply.
+
+## Build from Source
+
+**Requirements:** macOS 14.0+ and Apple Command Line Tools (`swiftc`, `iconutil`, `codesign`) — **no Xcode required** (works with Xcode installed too).
+
+By default, the build scripts target `/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk`. Override it for your installed SDK with `DHIKR_SDK`:
 
 ```zsh
-zsh scripts/install.sh --rebuild
+export DHIKR_SDK=$(xcrun --show-sdk-path)
 ```
 
-`scripts/install.sh` builds `build/Dhikr.app` (release) if missing, quits any running `Dhikr` instance, copies the bundle to `~/Applications/Dhikr.app`, and opens it. Alternatively, drag `build/Dhikr.app` into `/Applications` (recommended if you enable **Launch at Login**).
-
-> **First launch (ad-hoc signed build):** Because the app is ad-hoc signed and not notarized, macOS Gatekeeper may block the first launch. Right-click `Dhikr.app` → **Open**, or allow it under **System Settings → Privacy & Security → Open Anyway**.
-
-## Build
-
-All build scripts work without Xcode using `swiftc` against the Command Line Tools SDK (default `/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk`, override via `DHIKR_SDK`):
+### Build
 
 ```zsh
-# Release build (default) -> build/Dhikr.app (ad-hoc codesigned)
-scripts/build-app.sh release
+# Release build (universal arm64 + x86_64, ad-hoc codesigned) -> build/Dhikr.app
+zsh scripts/build-app.sh release
 
-# Debug build (enables DEBUG flags & demo mode)
-scripts/build-app.sh debug
+# Faster single-architecture build on Apple silicon
+DHIKR_ARCHS=arm64 zsh scripts/build-app.sh release
 
-# Fast UI + core type-check (no linking)
-scripts/typecheck-ui.sh
+# Debug build (enables DEBUG flags & accelerated demo mode)
+zsh scripts/build-app.sh debug
+
+# Fast type-check across DhikrCore + Dhikr (no linking)
+zsh scripts/typecheck-ui.sh
 
 # Regenerate vector AppIcon.iconset from scripts/IconRenderer.swift
-scripts/make-icon.sh
-
-# Render registered SwiftUI views to build/snapshots/*.png (ar/en × light/dark)
-scripts/snapshot.sh
-scripts/snapshot.sh MenuBar   # optional name filter
+zsh scripts/make-icon.sh
 ```
 
-## Test
+### Test
 
-Run the full unit test suite (currently **71 tests**):
+Run the full unit test suite (**71 tests** across 6 standard XCTest files via `scripts/xctest-shim/XCTestShim.swift`):
 
 ```zsh
-scripts/run-tests.sh
+zsh scripts/run-tests.sh
 ```
 
-`scripts/run-tests.sh` compiles `DhikrCore` and `DhikrCoreTests` with an XCTest stand-in shim (`scripts/xctest-shim/XCTestShim.swift`) and outputs `Ran N tests, 0 failures`. To run only the pure domain tests:
+Or run only the pure domain tests:
 
 ```zsh
-scripts/run-domain-tests.sh
+zsh scripts/run-domain-tests.sh
 ```
 
-All files in `DhikrCoreTests/` are standard XCTest sources and can be moved into an Xcode test target (`xcodebuild test`) unchanged once Xcode is installed.
-
-## Run & Demo
-
-Launch the built release app directly:
+### Snapshots & Localization Check
 
 ```zsh
-open build/Dhikr.app
+# Render registered SwiftUI views (ar/en × light/dark) to build/snapshots/*.png
+zsh scripts/snapshot.sh
+zsh scripts/snapshot.sh MenuBar   # optional filter
+
+# Lint all .strings tables and verify ar/en key parity & code references
+zsh scripts/check-strings.sh
 ```
 
-### Accelerated Demo Mode (Debug builds only)
+### Demo Mode & Test Notifications
 
-For fast end-to-end testing of reminders, snoozes, expiry, and session completion without waiting real minutes, build a debug binary and launch it with `DHIKR_DEMO_SPEED`:
+For fast end-to-end verification of reminders, snoozes, expiry, and session completion without waiting real minutes, build a debug binary and run with `DHIKR_DEMO_SPEED`:
 
 ```zsh
-scripts/build-app.sh debug
+zsh scripts/build-app.sh debug
 DHIKR_DEMO_SPEED=60 build/Dhikr.app/Contents/MacOS/Dhikr
 ```
 
-In demo mode:
-- The clock runs at `DHIKR_DEMO_SPEED`× wall-clock speed (e.g., `60` = 1 simulated minute per real second).
-- Persistence uses an isolated `~/Library/Application Support/Dhikr/store-demo.json` file (and separate heartbeat keys) so your production `store.json` history is untouched.
+- The clock runs at `DHIKR_DEMO_SPEED`× wall-clock speed (`60` = 1 simulated minute per real second).
+- Persistence uses an isolated `~/Library/Application Support/Dhikr/store-demo.json` file (and separate heartbeat keys) so your production `store.json` is never modified.
+- You can also trigger a **Test Notification** from Settings; test notifications are clearly labeled and never credit a session or history.
 
-You can also trigger a **Test Notification** from Settings; test notifications are clearly labeled as tests and never credit a session or history.
+## Architecture
 
-## Project Structure
+```mermaid
+flowchart LR
+    UI["SwiftUI + AppKit UI (MenuBarExtra, WindowManager)"] --> Coord["SessionCoordinator (@MainActor · persist-before-effects)"]
+    Coord --> Engine["SessionEngine (Pure Foundation state machine)"]
+    Coord --> Repo["DhikrRepository (JSONFileRepository · atomic store.json)"]
+    Coord --> Notif["NotificationService (UNUserNotificationCenter)"]
+    Coord --> System["ActivityMonitor & WakeTimer (NSWorkspace · wake timer)"]
+```
+
+### Key Decisions
+
+- **Pure `SessionEngine` state machine:** All scheduling, budget accounting, batch selection, and action validation live in Foundation-only Swift (`DhikrCore/Domain`). Transitions return `[EngineEffect]` (`scheduleNotification`, `cancelNotification`) with zero I/O.
+- **Persist-before-effects coordinator:** `SessionCoordinator` copies state, runs the engine transition, and writes atomically via `DhikrRepository` *before* publishing state or scheduling/canceling notifications. A failed write leaves state and notifications untouched.
+- **Single live logical reminder:** At most one live reminder exists per session (stable `UUID` + incrementing `generation`, notification ID `uuid#generation`). Reissues and snoozes bump the generation and cancel the previous ID; duplicate or stale callbacks are harmless no-ops.
+- **Active-time duration budget:** Tracks active elapsed time via `remainingActiveSeconds` and a `lastActiveAt` anchor (clock rollbacks clamp to `0`).
+- **Cadence floors & final grace:** Default minimum interval is `120 s` (and minimum pending window); accepting a frequent plan lowers the floor to `15 s`. A pending final batch receives a `5 min` (`300 s`) grace window before the session closes as `timeExpired`.
+- **Composable pause reasons & recovery:** Pause reasons are stored as `Set<PauseReason>` (`manual`, `sleep`, `inactive`, `quietHours`, `permissionDenied`, `launchRecovery`). Crash or quit restores active sessions paused at `min(now, lastHeartbeat ?? now)` and purges orphan OS notifications via `reconcile(liveRequestIds:)`.
+- **Native notifications only in v1:** macOS offers no general public API to observe system Focus state; native `UNUserNotificationCenter` delivery respects Focus safely.
+- **Repository boundary (`JSONFileRepository`):** Atomic `StoreFile` (`schemaVersion: 1`) at `~/Library/Application Support/Dhikr/store.json` with corruption quarantine (`store.corrupt-<timestamp>.json`). Isolating persistence behind `DhikrRepository` enables adding a `SwiftDataRepository` later without changing domain or UI code.
+- **Menu-bar UI & windowing:** SwiftUI `MenuBarExtra(.window)` for the popover and an AppKit `WindowManager` (`NSWindow` + `NSHostingController`) for Onboarding and Main windows so activation works reliably from an `LSUIElement` accessory app.
+
+### Project Structure
 
 ```text
 .
-├── DHIKR_SPEC.md                        # Product specification (functional source of truth)
-├── DHIKR_Design.pdf                     # Visual design reference
-├── IMPLEMENTATION_PLAN.md               # Architecture, environment notes, and milestones
-├── CLAUDE_CODE_START.md                 # Engineering kickoff prompt
 ├── docs/
+│   ├── SPEC.md                          # Product specification (functional source of truth)
 │   ├── CONTRACT.md                      # Module ownership, engine semantics, and coordinator API
-│   └── QA_CHECKLIST.md                  # Manual macOS verification checklist
+│   ├── QA_CHECKLIST.md                  # Manual macOS verification checklist
+│   ├── RELEASE_NOTES_v1.0.0.md          # v1.0.0 release notes
+│   ├── design/DHIKR_Design.pdf          # Visual design reference
+│   ├── development/                     # Implementation plan & kickoff notes
+│   └── screenshots/                     # App renders used in documentation
 ├── scripts/
 │   ├── build-app.sh                     # Compiles DhikrCore + Dhikr into ad-hoc signed build/Dhikr.app
 │   ├── install.sh                       # Installs build/Dhikr.app to ~/Applications and launches it
-│   ├── run-tests.sh                     # Runs all DhikrCoreTests via XCTest shim
+│   ├── run-tests.sh                     # Runs all DhikrCoreTests (71 tests) via XCTest shim
 │   ├── run-domain-tests.sh              # Runs Domain*Tests via XCTest shim
+│   ├── check-strings.sh                 # Lints .strings tables and verifies ar/en parity & usage
 │   ├── typecheck-ui.sh                  # Fast swiftc -typecheck across DhikrCore + Dhikr
-│   ├── snapshot.sh                      # Renders SwiftUI snapshots (ar/en × light/dark) to build/snapshots
+│   ├── snapshot.sh                      # Renders SwiftUI snapshots (ar/en × light/dark)
 │   ├── make-icon.sh                     # Generates Dhikr/Resources/AppIcon.iconset via IconRenderer.swift
-│   ├── IconRenderer.swift               # Vector app icon renderer (no bitmap source assets)
-│   ├── snapshot/SnapshotMain.swift      # Snapshot runner entry point
 │   └── xctest-shim/XCTestShim.swift     # Minimal XCTest stand-in for Command Line Tools builds
 ├── DhikrCore/                           # Foundation-only core (compiled into the app)
-│   ├── Domain/
-│   │   ├── Models.swift                 # Value types, enums, EngineState, EngineEffect
-│   │   ├── PlanMath.swift               # Plan validation, seed phrases, schedule preview math
-│   │   ├── Scheduler.swift              # Deterministic Single / Grouped / Smart Mix batch selection
-│   │   └── SessionEngine.swift          # Pure deterministic session state machine
-│   ├── Coordinator/
-│   │   ├── Protocols.swift              # Clock, NotificationScheduling, WakeScheduling, DhikrRepository
-│   │   ├── SessionCoordinator.swift     # @MainActor coordinator: persist-before-effects, reconciliation
-│   │   ├── QuietHours.swift             # Midnight-wrapping quiet hours window and boundary math
-│   │   ├── RoutineEvaluator.swift       # Calendar/DST-safe daily routine evaluation
-│   │   └── HistoryStats.swift           # Today / 7-day / lifetime event ledger aggregation
-│   └── Persistence/
-│       └── JSONFileRepository.swift     # Atomic JSON store, corruption quarantine, InMemoryRepository
+│   ├── Domain/                          # Models, PlanMath, Scheduler, SessionEngine
+│   ├── Coordinator/                     # Protocols, SessionCoordinator, QuietHours, RoutineEvaluator, HistoryStats
+│   └── Persistence/                     # JSONFileRepository, InMemoryRepository
 ├── DhikrCoreTests/                      # Standard XCTest suite (71 tests across 6 files)
-│   ├── DomainPlanMathTests.swift        # Validation, seed examples, preview math
-│   ├── DomainSchedulerTests.swift       # Single, Grouped, Smart Mix ordering & rotation
-│   ├── DomainEngineTests.swift          # State machine transitions, grace, expiry, idempotency
-│   ├── CoordinatorTests.swift           # Persist-before-effects, sleep/wake, quiet hours, recovery
-│   ├── PersistenceTests.swift           # Atomic writes, schema version, corruption quarantine
-│   └── HelpersTests.swift               # Quiet hours, routine uniqueness, history stats & timezones
 └── Dhikr/                               # Native macOS app (SwiftUI + AppKit, LSUIElement)
     ├── App/                             # DhikrApp, AppDelegate, AppEnvironment, WindowManager, SnapshotIndex
     ├── DesignSystem/                    # Theme tokens, adaptive colors, components, template MenuBarIcon
     ├── Services/                        # NotificationService, LoginItemService, ActivityMonitor, WakeTimer,
     │                                    # SettingsStore, L10n, Formatters, DemoClock
-    ├── Features/
-    │   ├── Onboarding/                  # First-launch setup flow
-    │   ├── MenuBar/                     # MenuBarExtra popover dashboard & pending reminder card
-    │   ├── PlanEditor/                  # Phrase targets, duration, batch mode, live schedule preview
-    │   ├── ManualCounter/               # In-session and standalone manual recitation logging
-    │   ├── History/                     # Today / 7-day / lifetime stats, chart, and session log
-    │   ├── Presets/                     # Built-in and custom personal plan presets
-    │   ├── Settings/                    # Language, appearance, notifications, quiet hours, routine, reset
-    │   └── MainWindow/                  # AppKit-hosted tabbed window (Plan, History, Presets, Settings)
-    └── Resources/
-        ├── Info.plist                   # LSUIElement, bundle metadata, ar/en localizations
-        ├── AppIcon.iconset/             # Generated vector iconset
-        └── {ar,en}.lproj/               # Feature-scoped .strings tables (Common, Onboarding, Popover,
-                                         # Plan, Presets, History, Settings)
+    ├── Features/                        # Onboarding, MenuBar, PlanEditor, ManualCounter,
+    │                                    # History, Presets, Settings, MainWindow
+    └── Resources/                       # Info.plist, AppIcon.iconset, {ar,en}.lproj/*.strings
 ```
 
-## Architecture & Decisions
-
-- **Pure `SessionEngine` state machine:** All scheduling, budget accounting, batch selection, and action validation live in pure, Foundation-only Swift (`DhikrCore/Domain`). Mutating actions return `[EngineEffect]` (`scheduleNotification`, `cancelNotification`) rather than performing I/O.
-- **Persist-before-effects coordinator:** `SessionCoordinator` copies state, runs the engine transition, and persists atomically via `DhikrRepository` *before* publishing state or scheduling/canceling OS notifications. If persistence fails, in-memory state is unchanged and no side effects execute.
-- **Single live logical reminder:** At most one live reminder exists per session (no notification queue storm). Each logical batch has a stable `UUID` and an incrementing `generation`; the OS notification identifier is `uuid#generation`. Reissues and snoozes bump the generation and cancel the previous request ID. Duplicate or stale Done/Snooze callbacks are harmless no-ops.
-- **Active-time duration budget:** Session duration tracks *active* elapsed time via `remainingActiveSeconds` and a `lastActiveAt` wall-clock anchor rather than an in-memory countdown timer. Clock rollbacks clamp elapsed time to `0`.
-- **Cadence floors & final grace:** The normal minimum interval between reminders is `120 s` (also the minimum pending window). If the user explicitly accepts a frequent plan (`allowFrequent`), the floor lowers to `15 s`. When the active budget expires while a final batch is pending, a `5 min` (`300 s`) final grace window allows confirming it before the session finishes as `timeExpired`.
-- **Crash/quit recovery (`launchRecovery`):** On graceful quit (`prepareForQuit`) or unexpected termination, relaunching restores any active session in `.paused` state with `.launchRecovery`, anchored at `min(now, lastHeartbeat ?? now)`. Orphan OS notifications are purged on launch via `reconcile(liveRequestIds:)`. The user resumes explicitly.
-- **Composable pause reasons:** Pause reasons are stored as a `Set<PauseReason>` (`manual`, `sleep`, `inactive`, `quietHours`, `permissionDenied`, `launchRecovery`). System sleep, screens asleep, and session resignation are observed via documented `NSWorkspace` notifications when auto-pause is enabled. Exiting quiet hours or waking from sleep never overrides an explicit manual pause.
-- **Native notifications only:** The app uses `UNUserNotificationCenter` exclusively. The optional custom floating reminder panel from the spec is intentionally not shipped in v1 because macOS provides no general public API to observe system Focus state; native delivery is the safe default that respects Focus.
-- **JSON persistence (documented deviation from SwiftData):** `JSONFileRepository` writes `StoreFile` (`schemaVersion: 1`) atomically to `~/Library/Application Support/Dhikr/store.json`. Corrupt JSON files are quarantined to `store.corrupt-<timestamp>.json` before re-seeding; unreadable files or unsupported future schema versions fail with an error and are **never** overwritten. SwiftData was specified in `DHIKR_SPEC.md`, but its `@Model` macro plugin ships only with Xcode; isolating storage behind `DhikrRepository` allows adding a `SwiftDataRepository` later without changing domain or UI code.
-- **Menu-bar UI & windowing:** Uses SwiftUI `MenuBarExtra(.window)` for the popover and an AppKit `WindowManager` (`NSWindow` + `NSHostingController`) for Onboarding and Main windows so window activation works reliably from an `LSUIElement` accessory app.
-
-## Data Model
-
-Defined in `DhikrCore/Domain/Models.swift` (Foundation `Codable`, `Sendable` value types):
+<details>
+<summary><strong>Data model reference</strong> (<code>DhikrCore/Domain/Models.swift</code>)</summary>
 
 | Type | Kind | Key fields / cases |
 |---|---|---|
@@ -194,34 +288,89 @@ Defined in `DhikrCore/Domain/Models.swift` (Foundation `Codable`, `Sendable` val
 | `ReminderState` | enum | `.scheduled`, `.pending`, `.confirmed`, `.snoozed`, `.skipped`, `.expired`, `.canceled` |
 | `EventSource` | enum | `.notification`, `.manual` |
 
-## Localization
+</details>
 
-- **Languages:** Arabic (`ar`, default, RTL) and English (`en`, LTR).
-- **Tables:** Feature-scoped `.strings` files under `Dhikr/Resources/ar.lproj/` and `Dhikr/Resources/en.lproj/`: `Common`, `Onboarding`, `Popover`, `Plan`, `Presets`, `History`, `Settings`.
-- **Runtime switching:** `L10n.t(_:_:_:)` resolves strings directly from the selected `<lang>.lproj` bundle at runtime without requiring an app relaunch, while `SettingsStore` updates `.environment(\.layoutDirection, ...)` and `.environment(\.locale, ...)` on every scene and window.
-- **Formatting:** `Formatters.swift` handles localized durations, intervals, countdowns, and Arabic plural forms (`مرة واحدة` / `مرتين` / `مرات` / `مرة`). Counters use `.monospacedDigit()` tabular numerals.
+## Roadmap
 
-## Accessibility
+These are ideas for future releases — **contributions and thoughtful proposals are warmly welcome**:
 
-- **Appearance & contrast:** Native macOS light, dark, and system modes using semantic text colors (`Color.primary`, `Color.secondary`) and adaptive surfaces. `DS.border(for:)` and `DS.dividerColor(for:)` strengthen borders and dividers when **Increase Contrast** is enabled.
-- **Motion:** Respects macOS **Reduce Motion** preferences; restrained visual transitions without decorative animation loops.
-- **VoiceOver & typography:** Native system typography with Arabic diacritic shaping, scalable layouts, accessible menu-bar descriptions (including paused and permission-denied states), and text-accessible chart values.
-- **Keyboard:** Configurable local Done shortcut (`doneShortcutEnabled`) for confirming a pending reminder without requiring global accessibility permissions.
+- [ ] Xcode project (`xcodebuild test`) and `SwiftDataRepository` (with one-time import from `store.json`)
+- [ ] Developer ID signed & notarized builds + Homebrew Cask
+- [ ] Verified morning/evening adhkar library with authentic primary sources (scholar-reviewed)
+- [ ] More languages (Urdu, Turkish, Indonesian, Malay, French, Bahasa, and others)
+- [ ] Optional floating reminder panel (only if system Focus compliance can be ensured reliably)
+- [ ] macOS Widgets and Shortcuts integration
+- [ ] Opt-in iCloud sync
 
-## Limitations
+## Contributing
+
+Contributions of all kinds are welcome — code, translations, accessibility improvements, unit tests, and bug reports.
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions, architecture rules (`DhikrCore` stays Foundation-only), localization workflow, and our religious-content policy.
+- **Great places to start:** adding a new language translation, improving VoiceOver/accessibility, or expanding edge-case tests in `DhikrCoreTests/`.
+- Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+- To report a security issue privately, see [SECURITY.md](SECURITY.md).
+
+## العربية
+
+<div dir="rtl">
+
+### ما هو «ذِكْر»؟
+
+**ذِكْر** هو تطبيق ماك أصلي هادئ يعمل من شريط القوائم، صُمّم ليذكّرك بلطف بذكر الله أثناء عملك اليومي على جهاز ماك — نقرة واحدة وتعود لعملك. تختار الأذكار التي تريدها وتحدّد هدفك الشخصي ومدة الجلسة، فيوزّع التطبيق دفعات صغيرة ومتوازنة عبر وقتك النشط ويرسل لك إشعارات أصلية لطيفة لتأكيد ما رددته.
+
+لا يُحتسب أي ذكر إلا بعد تأكيدك الصريح، ولا يُستنتج من مرور الوقت أو إغلاق الإشعار. الأعداد المقترحة والخطط الافتراضية مجرد أمثلة تنظيمية شخصية وليست أحكامًا شرعية أو التزامات، ولا توجد نقاط أو سلاسل ضغط أو مقارنات.
+
+### أبرز المميزات
+
+- **شريط قوائم هادئ:** نافذة منبثقة أنيقة بحلقة تقدّم والذكر القادم والعدّ التنازلي، دون أيقونة في شريط Dock.
+- **خطة مرنة وأذكار مخصّصة:** عدّل أهدافك لكل ذكر، أضف أذكارك الخاصة بالتشكيل الكامل، واختر بين **التوزيع الذكي (Smart Mix)** أو **المجمّع** أو **المفرد**.
+- **إشعارات ماك الأصلية + بطاقة معلّقة:** أزرار **تم الذكر** و**تأجيل (5 / 15 / 30 دقيقة)**، وبطاقة واضحة داخل التطبيق مع اختصار **`⌘↩`** حتى لا يضيع التذكير إذا أُغلق الإشعار.
+- **عدّاد يدوي:** سجّل ما تردّده يدويًا داخل الجلسة أو خارجها دون احتساب مزدوج.
+- **إيقاف ذكي وساعات هادئة:** إيقاف واستئناف يدوي، إيقاف تلقائي عند النوم أو قفل الشاشة، وساعات هادئة اختيارية.
+- **حفظ آمن للجلسات:** استعادة الجلسة في حالة إيقاف مؤقت عند الإغلاق أو التوقف المفاجئ دون فقدان ما أُنجز.
+- **السجل والإحصاءات والقوالب:** إحصاءات اليوم وآخر 7 أيام والإجمالي الكلي، ورسم بياني واضح، وقوالب شخصية وروتين يومي اختياري.
+- **العربية أولًا + الإنجليزية:** تبديل فوري للغة دون إعادة تشغيل، مع دعم الوضع الفاتح والداكن و**التشغيل عند بدء النظام** وميزات إمكانية الوصول.
+
+### التحميل والتثبيت
+
+1. حمّل ملف **`Dhikr-1.0.0.zip`** من صفحة [الإصدارات على GitHub](https://github.com/AmrZakiii/dhikr-mac/releases) (يعمل على **macOS 14.0 فأحدث**، نسخة شاملة لـ Apple silicon وIntel).
+2. فكّ الضغط وانقل **`Dhikr.app`** إلى مجلد **التطبيقات (`/Applications`)**.
+3. **ملاحظة عند التشغيل الأول:** التطبيق موقّع محليًا (ad-hoc) ولم يُوثّق بعد بشهادة Apple Developer ID، لذا قد يعرض macOS Gatekeeper تنبيهًا في المرة الأولى. انقر بزر الفأرة الأيمن على **`Dhikr.app`** ثم اختر **فتح (Open)**، أو اسمح له من **إعدادات النظام ← الخصوصية والأمن ← فتح على أي حال**.
+4. اسمح بالإشعارات عند الطلب لتصلك التذكيرات.
+
+### الخصوصية
+
+يعمل «ذِكْر» **محليًا بالكامل ودون إنترنت**: لا حساب، لا اتصال بالشبكة، لا تتبّع، لا إعلانات، ولا اشتراكات. تُحفظ بياناتك فقط على جهازك في `~/Library/Application Support/Dhikr/store.json`.
+
+### المساهمة
+
+نرحّب بمساهماتكم في الترجمة وتحسين إمكانية الوصول والاختبارات وتطوير التطبيق — راجع دليل المساهمة في [CONTRIBUTING.md](CONTRIBUTING.md).
+
+</div>
+
+## Known Limitations
 
 - **Ad-hoc signed, not notarized:** First launch may require right-click → **Open** or **System Settings → Privacy & Security → Open Anyway**. **Launch at Login** (`SMAppService.mainApp`) may require approval in **System Settings → General → Login Items** and works most reliably when installed in `/Applications` or `~/Applications`.
-- **Notification action buttons:** macOS displays the **Done** and **Snooze** buttons only when a notification banner is expanded (or when the app's notification style is set to **Alerts** in System Settings). The pending reminder is always reachable from the menu-bar popover.
-- **Notification tap behavior:** Clicking a delivered notification opens the popover/pending reminder on a best-effort basis; it never marks a reminder done automatically.
-- **Focus / Do Not Disturb:** System Focus may suppress or delay notification delivery. Because macOS has no public API to observe arbitrary Focus states, the active session timer does not pause for Focus; any missed reminders remain in the remaining count and are redistributed without catch-up bursts.
-- **Numerals:** English locale (and Arabic counters) render Western digits (`0–9`) for consistency and legibility.
-- **Persistence:** Uses `JSONFileRepository` rather than SwiftData (SwiftData's macro plugin requires Xcode).
-- **No Xcode project yet:** Built and tested via Command Line Tools scripts (`scripts/build-app.sh`, `scripts/run-tests.sh`).
-- **Manual GUI verification:** UI flows, native notifications, sleep/wake, Focus, and Launch at Login are not covered by automated GUI tests — see [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md).
+- **Intel (`x86_64`) untested on Intel hardware:** The universal release binary includes both `arm64` and `x86_64` slices, but it has not yet been run on an Intel Mac.
+- **Notification action buttons:** macOS reveals **Done** and **Snooze** buttons when a notification banner is expanded (or when Dhikr's notification style is set to **Alerts** in System Settings). Any pending reminder is always reachable in the menu-bar popover.
+- **Notification tap behavior:** Clicking a delivered notification opens the popover/pending card on a best-effort basis; it never marks a reminder done automatically.
+- **Focus / Do Not Disturb:** System Focus may suppress or delay banners. Because macOS provides no public API to observe arbitrary Focus states, the active session timer does not pause for Focus; any missed reminders stay in your remaining count and redistribute without catch-up bursts.
+- **Numerals:** Counters render Western digits (`0–9`) in both Arabic and English for consistency and legibility.
+- **Persistence & build tooling:** Uses `JSONFileRepository` and Command Line Tools scripts (`scripts/build-app.sh`, `scripts/run-tests.sh`) rather than an Xcode project and SwiftData target.
+- **Manual GUI verification:** UI flows, native notifications, sleep/wake, Focus, and Launch at Login are verified manually — see [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md).
 
-## Next Steps
+## Acknowledgements
 
-1. **Xcode project & `xcodebuild`:** Create an `.xcodeproj` wrapping `DhikrCore`, `Dhikr`, and `DhikrCoreTests` once Xcode is installed, and run the existing XCTest suite via `xcodebuild test`.
-2. **SwiftData repository:** Implement `SwiftDataRepository` conforming to `DhikrRepository` with an automatic one-time import from `store.json`.
-3. **Signing & notarization:** Sign with a Developer ID Application certificate and notarize via `notarytool` so Gatekeeper opens cleanly on any Mac.
-4. **Intel QA:** the universal binary includes an `x86_64` slice, but it has not been run on an Intel Mac yet.
+- Built exclusively on native Apple frameworks (`Swift`, `SwiftUI`, `AppKit`, `UserNotifications`, `ServiceManagement`) with zero third-party runtime dependencies.
+- Built with AI-assisted development (Claude Code orchestrating specialized engineering agents).
+
+## License
+
+Released under the [MIT License](LICENSE) — Copyright © 2026 Amr Zaki.
+
+---
+
+<p align="center">
+  <strong>جزاكم الله خيرًا</strong> — if Dhikr helps you remember Allah in your day, please ⭐ the repo and share it so others benefit.
+</p>

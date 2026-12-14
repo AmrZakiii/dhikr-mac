@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build & Test (macOS)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure macOS SDK
+        run: echo "DHIKR_SDK=$(xcrun --show-sdk-path)" >> "$GITHUB_ENV"
+
+      - name: Print Swift version
+        run: swiftc --version
+
+      - name: Run unit tests
+        run: zsh scripts/run-tests.sh
+
+      - name: Check localization strings
+        run: zsh scripts/check-strings.sh
+
+      - name: Build Dhikr.app (arm64 release)
+        env:
+          DHIKR_ARCHS: arm64
+        run: zsh scripts/build-app.sh release
+
+      - name: Package Dhikr.app
+        run: ditto -c -k --keepParent build/Dhikr.app Dhikr.zip
+
+      - name: Upload Dhikr.zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dhikr-macos-arm64
+          path: Dhikr.zip
