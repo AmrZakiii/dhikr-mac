@@ -1,0 +1,81 @@
+/* Main Window & Settings — English */
+
+"main.tab.plan" = "Plan";
+"main.tab.history" = "History";
+"main.tab.presets" = "Presets";
+"main.tab.settings" = "Settings";
+"main.window.title" = "Dhikr";
+
+"settings.title" = "Settings";
+"settings.section.general" = "General";
+"settings.section.reminders" = "Notifications & Reminders";
+"settings.section.shortcuts" = "Shortcuts";
+"settings.section.data" = "Data & Privacy";
+"settings.section.about" = "About Dhikr";
+
+"settings.language" = "Language";
+"settings.language.ar" = "العربية";
+"settings.language.en" = "English";
+
+"settings.appearance" = "Appearance";
+"settings.appearance.system" = "System";
+"settings.appearance.light" = "Light";
+"settings.appearance.dark" = "Dark";
+
+"settings.menubar" = "Menu bar";
+"settings.menubar.iconOnly" = "Icon only";
+"settings.menubar.progress" = "Progress";
+"settings.menubar.countdown" = "Countdown";
+
+"settings.loginItem" = "Launch at login";
+"settings.loginItem.enabled" = "Enabled";
+"settings.loginItem.disabled" = "Off · opt in";
+"settings.loginItem.requiresApproval" = "Requires approval in System Settings";
+"settings.loginItem.unavailable" = "Unavailable in this build";
+"settings.loginItem.openSettings" = "Open Login Items";
+
+"settings.notifications" = "Notifications";
+"settings.notifications.authorized" = "Allowed";
+"settings.notifications.provisional" = "Quietly allowed";
+"settings.notifications.denied" = "Denied";
+"settings.notifications.notDetermined" = "Not requested";
+"settings.notifications.allow" = "Allow";
+"settings.notifications.openSettings" = "Open System Settings";
+"settings.notifications.sendTest" = "Send test reminder";
+"settings.notifications.testFootnote" = "Test reminders are for preview only and never count toward your progress.";
+
+"settings.sound.silent" = "Silent notifications";
+"settings.sound.silentFootnote" = "Deliver reminders without sound while respecting system Focus settings.";
+
+"settings.snooze" = "Snooze duration";
+"settings.snooze.minutes" = "%d min";
+
+"settings.autoPause" = "Auto-pause on sleep or inactive session";
+"settings.autoPause.footnote" = "Automatically freezes active session time when your Mac sleeps or locks.";
+
+"settings.quietHours" = "Quiet hours";
+"settings.quietHours.start" = "From";
+"settings.quietHours.end" = "Until";
+"settings.quietHours.footnote" = "Pauses reminders and freezes session time during these hours.";
+"settings.quietHours.sameTimeNote" = "Choose different start and end times for quiet hours to take effect.";
+
+"settings.reminderStyle" = "Reminder style";
+"settings.reminderStyle.native" = "Native notifications";
+"settings.reminderStyle.footnote" = "Custom floating reminders are not available in this version so system Focus and notification settings are always respected.";
+
+"settings.shortcut.done" = "Done shortcut";
+"settings.shortcut.doneKey" = "⌘↩ in the popover";
+"settings.shortcut.footnote" = "Press ⌘↩ in the menu-bar popover to confirm the pending reminder.";
+
+"settings.data.reset" = "Reset history…";
+"settings.data.resetFootnote" = "Deletes all sessions and recorded counts while keeping your phrases and presets.";
+"settings.data.resetDialog.title" = "Reset all history?";
+"settings.data.resetDialog.message" = "This permanently deletes all sessions and recorded recitation history. This action cannot be undone.";
+"settings.data.resetDialog.confirm" = "Reset history";
+"settings.data.resetDialog.cancel" = "Cancel";
+"settings.data.resetError" = "Could not reset data: %@";
+
+"settings.about.version" = "Version %@";
+"settings.about.privacy" = "Works completely offline. No account, no cloud, and no telemetry.";
+"settings.about.dataLocation" = "Data location";
+"settings.quit" = "Quit Dhikr";

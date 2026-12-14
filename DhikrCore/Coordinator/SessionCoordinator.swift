@@ -17,6 +17,7 @@ public final class SessionCoordinator: ObservableObject {
     private let settings: () -> CoordinatorSettings
     private let heartbeatStore: HeartbeatStore
     private let calendar: Calendar
+    private var hasLaunched: Bool = false
 
     public init(
         engine: SessionEngine = SessionEngine(),
@@ -64,6 +65,7 @@ public final class SessionCoordinator: ObservableObject {
     /// Restores persisted session on app launch, pausing any active session with `.launchRecovery`
     /// anchored at `min(now, lastHeartbeat ?? now)`.
     public func launch() {
+        hasLaunched = true
         let loaded: EngineState?
         do {
             loaded = try repository.loadCurrentState()
@@ -86,6 +88,15 @@ public final class SessionCoordinator: ObservableObject {
         }
 
         var effects: [EngineEffect] = []
+
+        // Drop stale process-scoped pause reasons from a prior process lifecycle before recovery.
+        if candidate.session.state == .paused {
+            candidate.session.pauseReasons.subtract([.sleep, .inactive])
+            if candidate.session.pauseReasons.isEmpty {
+                candidate.session.pauseReasons.insert(.launchRecovery)
+            }
+        }
+
         if candidate.session.state == .active {
             effects.append(contentsOf: engine.pause(&candidate, reason: .launchRecovery, now: recoveryAnchor))
         }
@@ -95,8 +106,18 @@ public final class SessionCoordinator: ObservableObject {
 
         if candidate != loaded || !effects.isEmpty {
             if !commit(candidate, effects: effects, now: now, updateHeartbeat: true) {
-                // Keep loaded state visible if recovery save failed; still refrain from scheduling notifications.
-                state = loaded
+                // Keep recovered (paused, heartbeat-anchored) state in memory so downtime is never consumed,
+                // cancel any live reminder, and retry persistence on the next successful commit.
+                state = candidate
+                let cancelOnly = compactedEffects(effects).filter {
+                    if case .cancelNotification = $0 { return true }
+                    return false
+                }
+                if !cancelOnly.isEmpty {
+                    applyEffects(cancelOnly)
+                } else if let live = loaded?.reminder, live.state.isLive {
+                    notifier.cancel(requestIds: [live.notificationRequestId])
+                }
                 wake.scheduleWake(at: nil)
             }
         } else {
@@ -107,23 +128,53 @@ public final class SessionCoordinator: ObservableObject {
         }
     }
 
-    /// Graceful shutdown hook: pauses any unfinished session with `.launchRecovery`, cancels live notifications,
-    /// and marks `cleanShutdown = true`.
+    /// Graceful shutdown hook: pauses any unfinished session with `.launchRecovery`, always cancels live
+    /// notifications even if persistence fails, and marks `cleanShutdown = true`.
     public func prepareForQuit() {
         let now = clock.now()
         if var candidate = state, !candidate.session.state.isFinished {
+            let liveId = (candidate.reminder?.state.isLive == true) ? candidate.reminder?.notificationRequestId : nil
             let effects = engine.pause(&candidate, reason: .launchRecovery, now: now)
-            _ = commit(candidate, effects: effects, now: now, updateHeartbeat: true)
+            if !commit(candidate, effects: effects, now: now, updateHeartbeat: true) {
+                if let liveId {
+                    notifier.cancel(requestIds: [liveId])
+                }
+                wake.scheduleWake(at: nil)
+            }
         } else {
             wake.scheduleWake(at: nil)
         }
         heartbeatStore.cleanShutdown = true
     }
 
+    /// Resets in-memory coordinator state after `repository.deleteAllData()`, canceling any live reminder.
+    public func resetAfterDataDeletion() {
+        if let reminder = state?.reminder, reminder.state.isLive {
+            notifier.cancel(requestIds: [reminder.notificationRequestId])
+        }
+        state = nil
+        lastError = nil
+        wake.scheduleWake(at: nil)
+    }
+
     /// Cancels any OS notification request IDs that do not match the current active session's live reminder.
+    /// If called before `launch()`, loads persisted state from the repository first (becoming a no-op if
+    /// loading fails) so a live persisted reminder is not mistakenly treated as an orphan prior to launch recovery.
     public func reconcile(liveRequestIds: Set<String>) {
+        let currentState: EngineState?
+        if hasLaunched || state != nil {
+            currentState = state
+        } else {
+            do {
+                currentState = try repository.loadCurrentState()
+            } catch {
+                lastError = .persistenceFailed(error.localizedDescription)
+                return
+            }
+        }
+
         let expectedLiveId: String?
-        if let state, state.session.state == .active, let reminder = state.reminder, reminder.state.isLive {
+        if let currentState, currentState.session.state == .active, let reminder = currentState.reminder, reminder.state.isLive {
             expectedLiveId = reminder.notificationRequestId
         } else {
             expectedLiveId = nil
@@ -441,7 +492,6 @@ public final class SessionCoordinator: ObservableObject {
     }
 
     public func systemDidWake() {
-        guard settings().autoPause else { return }
         _ = resumeSystem(reason: .sleep)
     }
 
@@ -451,7 +501,6 @@ public final class SessionCoordinator: ObservableObject {
     }
 
     public func sessionBecameActive() {
-        guard settings().autoPause else { return }
         _ = resumeSystem(reason: .inactive)
     }
 
@@ -465,7 +514,12 @@ public final class SessionCoordinator: ObservableObject {
     // MARK: - Daily routine
 
     public func evaluateRoutine(calendar overrideCalendar: Calendar? = nil) -> RoutineDecision {
-        guard let routine = try? repository.loadRoutine() else { return .none }
+        guard let routine = try? repository.loadRoutine(),
+              routine.enabled,
+              let presets = try? repository.loadPresets(),
+              presets.contains(where: { $0.id == routine.presetId }) else {
+            return .none
+        }
         let hasUnfinished = state.map { !$0.session.state.isFinished } ?? false
         return RoutineEvaluator.evaluate(
             routine: routine,
@@ -481,8 +535,10 @@ public final class SessionCoordinator: ObservableObject {
             throw CoordinatorError.sessionAlreadyActive
         }
 
+        let loadedRoutine: Routine?
         let presets: [Preset]
         do {
+            loadedRoutine = try repository.loadRoutine()
             presets = try repository.loadPresets()
         } catch {
             let err = CoordinatorError.persistenceFailed(error.localizedDescription)
@@ -490,22 +546,33 @@ public final class SessionCoordinator: ObservableObject {
             throw err
         }
 
+        let now = clock.now()
+        let todayKey = RoutineEvaluator.dateKey(for: now, calendar: calendar)
+
+        guard var routine = loadedRoutine, routine.enabled else {
+            lastError = .staleAction
+            throw CoordinatorError.staleAction
+        }
+
+        if let lastKey = routine.lastRunLocalDateKey, lastKey >= todayKey {
+            lastError = .staleAction
+            throw CoordinatorError.staleAction
+        }
+
         guard let preset = presets.first(where: { $0.id == presetId }) else {
+            routine.lastRunLocalDateKey = todayKey
+            try? repository.saveRoutine(routine)
             lastError = .staleAction
             throw CoordinatorError.staleAction
         }
 
         try start(plan: preset.plan, presetId: preset.id, allowFrequent: false)
 
-        if var routine = try? repository.loadRoutine() {
-            routine.lastRunLocalDateKey = RoutineEvaluator.dateKey(for: clock.now(), calendar: calendar)
-            do {
-                try repository.saveRoutine(routine)
-            } catch {
-                let err = CoordinatorError.persistenceFailed(error.localizedDescription)
-                lastError = err
-                throw err
-            }
+        routine.lastRunLocalDateKey = todayKey
+        do {
+            try repository.saveRoutine(routine)
+        } catch {
+            lastError = .persistenceFailed(error.localizedDescription)
         }
     }
 

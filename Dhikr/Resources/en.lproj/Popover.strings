@@ -1,0 +1,157 @@
+/* Header */
+"header.title" = "ذِكْر";
+"header.tagline" = "Remember your Lord often";
+"header.settings" = "Settings";
+
+/* Banners */
+"banner.notif.notDetermined.title" = "Notifications not enabled yet";
+"banner.notif.notDetermined.body" = "Allow notifications to receive your dhikr reminders on schedule.";
+"banner.notif.allow" = "Allow";
+"banner.notif.denied.title" = "Notifications are disabled";
+"banner.notif.denied.body" = "Automatic reminders require notification permission. Enable them in System Settings; manual counting remains available.";
+"banner.notif.openSettings" = "Open System Settings";
+
+"banner.routine.title" = "Time for your daily routine";
+"banner.routine.body" = "Start your \"%@\" session now?";
+"banner.routine.overlap.title" = "Daily routine scheduled";
+"banner.routine.overlap.body" = "An unfinished session is already active, so it was kept unchanged.";
+"banner.routine.start" = "Start";
+"banner.routine.notToday" = "Not today";
+"banner.routine.dismiss" = "Dismiss";
+
+"banner.recovery.title" = "Session restored paused";
+"banner.recovery.body" = "Resume when you are ready to continue.";
+
+"banner.error.title" = "Could not save changes";
+"banner.error.generic" = "An error occurred while saving your data. Please try again.";
+"banner.error.alreadyActive" = "A session is already active.";
+"banner.error.noSession" = "There is no active session.";
+"banner.error.stale" = "This action is no longer valid for the current session.";
+"banner.error.invalidPlan" = "Could not start the session with this plan.";
+
+/* Progress card */
+"progress.caption.today" = "Today's plan";
+"progress.caption.ready" = "Ready to start";
+"progress.remaining" = "Remaining: %@";
+"progress.plannedSummary" = "%@ reminders over %@";
+"progress.ring.accessibility" = "%@ complete, %@ of %@";
+
+"count.dhikr.zero" = "0 recitations";
+"count.dhikr.one" = "1 recitation";
+"count.dhikr.two" = "2 recitations";
+"count.dhikr.few" = "%@ recitations";
+"count.dhikr.many" = "%@ recitations";
+"count.dhikr.other" = "%@ recitations";
+
+/* Session states */
+"state.ready" = "Ready";
+"state.active" = "Active";
+"state.paused" = "Paused";
+"state.completed" = "Completed";
+"state.ended" = "Ended";
+"state.timeExpired" = "Time expired";
+
+/* Pause reasons */
+"pause.reason.manual" = "Manual pause";
+"pause.reason.sleep" = "Sleep";
+"pause.reason.inactive" = "Session inactive";
+"pause.reason.quietHours" = "Quiet hours";
+"pause.reason.permissionDenied" = "Notification permission";
+"pause.reason.launchRecovery" = "Restored paused";
+"pause.reasons.prefix" = "Paused: %@";
+
+/* Pending reminder card */
+"pending.caption" = "Pending reminder";
+"pending.snoozed.caption" = "Snoozed reminder";
+"pending.snoozed.until" = "Snoozed until %@";
+"pending.done" = "Done";
+"pending.snooze" = "In %@";
+"pending.skip" = "Skip";
+
+/* Idle quick configuration */
+"idle.duration.label" = "Session duration";
+"idle.batch.label" = "Count per reminder";
+"idle.distribution.caption" = "Reminder cadence";
+"idle.distribution.every" = "Every %@";
+"idle.distribution.detail" = "%@ over %@";
+"idle.frequent.warning" = "Reminders are very frequent (under 2 min). Consider increasing the count per reminder or session duration.";
+"idle.frequent.confirm" = "I understand, continue";
+"idle.start" = "Start session";
+"idle.start.deniedHint" = "Enable notifications in System Settings to start, or use the manual counter below.";
+"idle.customize" = "Customize plan…";
+"idle.duration.hourShort" = "%@h";
+
+"count.reminder.zero" = "0 reminders";
+"count.reminder.one" = "1 reminder";
+"count.reminder.two" = "2 reminders";
+"count.reminder.few" = "%@ reminders";
+"count.reminder.many" = "%@ reminders";
+"count.reminder.other" = "%@ reminders";
+
+/* Active / paused next reminder card */
+"active.next.caption" = "Next reminder";
+"active.next.pausedCaption" = "Session paused";
+"active.next.pausedNote" = "Duration tracks active time only. Resume to schedule the next reminder.";
+"active.next.after" = "In %@";
+"active.next.soon" = "In under a minute";
+"active.next.at" = "At %@";
+"active.next.intervalAndBatches" = "Every %@ · %@ left";
+"active.track.onTrack" = "On track";
+"active.track.behind" = "May finish incomplete";
+"active.pause" = "Pause";
+"active.resume" = "Resume";
+"active.resume.disabledHint" = "Enable notification permission in System Settings to resume.";
+"active.manualCount" = "Manual count";
+"active.editPlan" = "Edit plan";
+"active.endSession" = "End session";
+"active.end.confirm.title" = "End current session?";
+"active.end.confirm.message" = "All confirmed counts will be kept in your history, and no further reminders will be sent for this session.";
+"active.end.confirm.action" = "End session";
+"active.end.confirm.cancel" = "Cancel";
+
+/* Completed state */
+"completed.title" = "Alhamdulillah, you completed today's plan";
+"completed.summary" = "You completed %@ in this session.";
+"completed.startNew" = "Start new session";
+
+/* Ended state */
+"ended.title" = "Previous session ended";
+"ended.summary" = "%@ of %@ recorded and saved to history.";
+"ended.startNew" = "Start new session";
+
+/* Time expired state */
+"expired.title" = "Time expired";
+"expired.summary" = "Recorded %@ of %@ (%@ remaining). You can extend the time or finish with your recorded counts.";
+"expired.extend30" = "+30 min";
+"expired.extend60" = "+1 h";
+"expired.finish" = "Finish";
+
+/* Footer */
+"footer.version" = "Dhikr · v1.0";
+"footer.manual" = "Manual";
+"footer.history" = "History";
+"footer.settings" = "Settings";
+"footer.quit" = "Quit";
+
+/* Manual counter */
+"manual.title" = "Manual counter";
+"manual.close" = "Close";
+"manual.phrase" = "Phrase";
+"manual.count" = "Count";
+"manual.remainingHint" = "Remaining target: %@";
+"manual.standaloneHint" = "No active session; this entry will be saved directly to history.";
+"manual.log" = "Log";
+"manual.logged" = "Logged %@";
+"manual.loggedCapped" = "Logged %@ (capped to remaining %@)";
+"manual.savedStandalone" = "Logged %@ — saved to history";
+"manual.invalidCount" = "Enter a positive whole number.";
+"manual.noRemaining" = "This phrase has already reached its target.";
+"manual.noPhrases" = "No phrases available.";
+"manual.shortcutHint" = "Confirm reminder shortcut: ⌘↩";
+
+/* Time unit helpers */
+"unit.minutes.one" = "1 min";
+"unit.minutes.two" = "2 min";
+"unit.minutes.few" = "%@ min";
+"unit.minutes.many" = "%@ min";
+"unit.minutes.other" = "%@ min";

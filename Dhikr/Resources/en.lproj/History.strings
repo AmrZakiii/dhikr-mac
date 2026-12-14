@@ -1,0 +1,51 @@
+/* History & Statistics — English */
+
+"history.title" = "Your dhikr journey";
+"history.subtitle" = "A private log of confirmed recitations, stored only on your Mac";
+
+"history.range.7days" = "7 days";
+"history.range.7days.western" = "7 days";
+"history.range.30days" = "30 days";
+"history.range.picker" = "Date range";
+
+"history.stat.today" = "TODAY";
+"history.stat.week" = "WEEK";
+"history.stat.30days" = "30 DAYS";
+"history.stat.lifetime" = "LIFETIME";
+
+"history.chart.title" = "Daily recitations";
+"history.chart.today" = "Today";
+"history.chart.axis.day" = "Day";
+"history.chart.axis.count" = "Recitations";
+"history.chart.a11y.value" = "%d recitations";
+"history.chart.table.toggle" = "Show as table";
+"history.chart.table.day" = "Date";
+"history.chart.table.count" = "Recitations";
+"history.chart.empty" = "No recitations recorded yet";
+"history.chart.empty.detail" = "Confirmed reminders and manual entries will appear here.";
+
+"history.todayByPhrase.title" = "TODAY BY PHRASE";
+"history.todayByPhrase.recentCaption" = "Most recent session";
+"history.todayByPhrase.empty" = "No recitations recorded yet";
+"history.todayByPhrase.a11y" = "%@: %d of %d";
+
+"history.sessions.title" = "Previous sessions";
+"history.sessions.filter.all" = "All";
+"history.sessions.filter.byDate" = "By date";
+"history.sessions.filter.date" = "Date";
+"history.sessions.filter.clear" = "Show all";
+"history.sessions.empty" = "No sessions recorded yet";
+"history.sessions.empty.filtered" = "No sessions on this date";
+"history.sessions.duration" = "Duration: %@";
+"history.sessions.progress" = "%d / %d";
+"history.sessions.a11y" = "Session on %@, %@, %d of %d, duration %@";
+
+"history.state.active" = "Active";
+"history.state.paused" = "Paused";
+"history.state.completed" = "Completed";
+"history.state.ended" = "Ended";
+"history.state.timeExpired" = "Time ended";
+
+"history.duration.hours" = "%d h";
+"history.duration.hoursMinutes" = "%d h %d min";
+"history.duration.minutes" = "%d min";

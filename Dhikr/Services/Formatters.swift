@@ -1,13 +1,114 @@
 import Foundation
 
-// OWNER: H3. Scaffold by lead — must localize via L10n (Common table) and handle Arabic plurals.
+// OWNER: H3. Localized formatting helpers using L10n (Common table) with Arabic plural rules & Western digits.
 enum Fmt {
-    static func duration(_ seconds: TimeInterval) -> String { "\(Int(seconds) / 60) min" }
-    static func interval(_ seconds: TimeInterval) -> String { "\(Int(seconds) / 60) min" }
+    private static let posixLocale = Locale(identifier: "en_US_POSIX")
+
+    private enum PluralForm: String {
+        case one, two, few, other
+    }
+
+    private static func arabicPluralForm(_ n: Int) -> PluralForm {
+        let count = abs(n)
+        if count == 1 { return .one }
+        if count == 2 { return .two }
+        let mod100 = count % 100
+        if mod100 >= 3 && mod100 <= 10 { return .few }
+        return .other
+    }
+
+    private static func unit(_ name: String, _ value: Int) -> String {
+        let form = arabicPluralForm(value)
+        let key = "unit.\(name).\(form.rawValue)"
+        switch form {
+        case .one, .two:
+            return L10n.t(key, "Common")
+        case .few, .other:
+            return L10n.t(key, "Common", value)
+        }
+    }
+
+    static func duration(_ seconds: TimeInterval) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        if totalSeconds > 0 && totalSeconds < 60 {
+            return unit("second", totalSeconds)
+        }
+        let totalMinutes = totalSeconds / 60
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if hours > 0 && minutes > 0 {
+            return L10n.t("duration.hm.format", "Common", unit("hour", hours), unit("minute", minutes))
+        } else if hours > 0 {
+            return unit("hour", hours)
+        } else {
+            return unit("minute", minutes)
+        }
+    }
+
+    static func interval(_ seconds: TimeInterval) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        if totalSeconds < 60 {
+            return unit("second", totalSeconds)
+        }
+        if totalSeconds >= 3600 && totalSeconds % 60 == 0 {
+            return duration(TimeInterval(totalSeconds))
+        }
+        let minutes = totalSeconds / 60
+        let remSeconds = totalSeconds % 60
+        if remSeconds == 0 {
+            return unit("minute", minutes)
+        }
+        return L10n.t("duration.hm.format", "Common", unit("minute", minutes), unit("second", remSeconds))
+    }
+
     static func countdown(to date: Date, now: Date) -> String {
         let s = max(0, Int(date.timeIntervalSince(now)))
-        return String(format: "%02d:%02d", s / 60, s % 60)
+        if s >= 3600 {
+            return String(format: "%d:%02d:%02d", locale: posixLocale, s / 3600, (s % 3600) / 60, s % 60)
+        }
+        return String(format: "%02d:%02d", locale: posixLocale, s / 60, s % 60)
     }
-    static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
-    static func timesPhrase(_ n: Int) -> String { "\(n)" }
+
+    static func menuBarCountdown(to date: Date, now: Date) -> String {
+        let remaining = max(0, date.timeIntervalSince(now))
+        let totalMinutes = remaining > 0 ? Int(ceil(remaining / 60.0)) : 0
+        let hours = totalMinutes / 60
+        let mins = totalMinutes % 60
+        if hours > 0 {
+            return L10n.t("menubar.countdown.hm", "Common", hours, mins)
+        }
+        return L10n.t("menubar.countdown.m", "Common", mins)
+    }
+
+    static func time(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: L10n.language == .ar ? "ar-u-nu-latn" : "en-u-nu-latn")
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+
+    static func timesPhrase(_ n: Int) -> String {
+        let count = max(0, n)
+        let form = arabicPluralForm(count)
+        let key = "times.phrase.\(form.rawValue)"
+        switch form {
+        case .one, .two:
+            return L10n.t(key, "Common")
+        case .few, .other:
+            return L10n.t(key, "Common", count)
+        }
+    }
+
+    static func snoozeActionTitle(minutes: Int) -> String {
+        let count = max(1, minutes)
+        let form = arabicPluralForm(count)
+        let key = "notification.action.snooze.\(form.rawValue)"
+        switch form {
+        case .one, .two:
+            return L10n.t(key, "Common")
+        case .few, .other:
+            return L10n.t(key, "Common", count)
+        }
+    }
 }

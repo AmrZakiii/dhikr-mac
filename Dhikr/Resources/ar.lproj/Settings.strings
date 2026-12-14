@@ -1,0 +1,81 @@
+/* Main Window & Settings — Arabic */
+
+"main.tab.plan" = "الورد";
+"main.tab.history" = "السجل";
+"main.tab.presets" = "القوالب";
+"main.tab.settings" = "الإعدادات";
+"main.window.title" = "ذِكْر";
+
+"settings.title" = "الإعدادات";
+"settings.section.general" = "عام";
+"settings.section.reminders" = "الإشعارات والتذكير";
+"settings.section.shortcuts" = "الاختصارات";
+"settings.section.data" = "البيانات والخصوصية";
+"settings.section.about" = "حول ذِكْر";
+
+"settings.language" = "اللغة";
+"settings.language.ar" = "العربية";
+"settings.language.en" = "English";
+
+"settings.appearance" = "المظهر";
+"settings.appearance.system" = "النظام";
+"settings.appearance.light" = "فاتح";
+"settings.appearance.dark" = "داكن";
+
+"settings.menubar" = "شريط القوائم";
+"settings.menubar.iconOnly" = "الأيقونة فقط";
+"settings.menubar.progress" = "التقدم";
+"settings.menubar.countdown" = "العدّاد";
+
+"settings.loginItem" = "التشغيل عند تسجيل الدخول";
+"settings.loginItem.enabled" = "مفعّل";
+"settings.loginItem.disabled" = "متوقف · اختياري";
+"settings.loginItem.requiresApproval" = "يتطلب الموافقة في إعدادات النظام";
+"settings.loginItem.unavailable" = "غير متاح في هذه النسخة";
+"settings.loginItem.openSettings" = "فتح عناصر تسجيل الدخول";
+
+"settings.notifications" = "إذن الإشعارات";
+"settings.notifications.authorized" = "مسموح";
+"settings.notifications.provisional" = "مسموح بهدوء";
+"settings.notifications.denied" = "غير مسموح";
+"settings.notifications.notDetermined" = "لم يُطلب بعد";
+"settings.notifications.allow" = "السماح بالإشعارات";
+"settings.notifications.openSettings" = "فتح إعدادات النظام";
+"settings.notifications.sendTest" = "إرسال إشعار تجريبي";
+"settings.notifications.testFootnote" = "الإشعار التجريبي للمعاينة فقط ولا يُحتسب أبداً ضمن وردك أو سجلك.";
+
+"settings.sound.silent" = "إشعارات صامتة";
+"settings.sound.silentFootnote" = "تصل الإشعارات دون صوت، مع احترام إعدادات النظام والتركيز.";
+
+"settings.snooze" = "مدة الغفوة";
+"settings.snooze.minutes" = "%d د";
+
+"settings.autoPause" = "إيقاف مؤقت تلقائي";
+"settings.autoPause.footnote" = "يجمّد وقت الورد تلقائياً عند سكون الجهاز أو قفل الجلسة.";
+
+"settings.quietHours" = "ساعات الهدوء";
+"settings.quietHours.start" = "من";
+"settings.quietHours.end" = "إلى";
+"settings.quietHours.footnote" = "تتوقف الإشعارات ويُجمّد وقت الورد خلال هذه الفترة.";
+"settings.quietHours.sameTimeNote" = "اختر وقتاً مختلفاً للبداية والنهاية لتفعيل ساعات الهدوء.";
+
+"settings.reminderStyle" = "نمط التذكير";
+"settings.reminderStyle.native" = "إشعارات النظام الأصلية";
+"settings.reminderStyle.footnote" = "النوافذ العائمة المخصّصة غير متاحة في هذه النسخة لضمان احترام وضع التركيز وإعدادات النظام.";
+
+"settings.shortcut.done" = "اختصار إتمام الذكر";
+"settings.shortcut.doneKey" = "⌘↩ في النافذة المنبثقة";
+"settings.shortcut.footnote" = "اضغط ⌘↩ داخل نافذة شريط القوائم لتأكيد التذكير الحالي.";
+
+"settings.data.reset" = "مسح السجل…";
+"settings.data.resetFootnote" = "يحذف جميع الجلسات وسجل الأذكار المؤكدة، مع الإبقاء على أذكارك وقوالبك.";
+"settings.data.resetDialog.title" = "مسح السجل بالكامل؟";
+"settings.data.resetDialog.message" = "سيؤدي هذا الإجراء إلى حذف جميع الجلسات وسجل الأذكار نهائياً ولا يمكن التراجع عنه.";
+"settings.data.resetDialog.confirm" = "مسح السجل نهائياً";
+"settings.data.resetDialog.cancel" = "إلغاء";
+"settings.data.resetError" = "تعذّر مسح البيانات: %@";
+
+"settings.about.version" = "الإصدار %@";
+"settings.about.privacy" = "يعمل دون اتصال بالإنترنت بالكامل. لا حساب، لا سحابة، ولا تتبّع أو تحليلات.";
+"settings.about.dataLocation" = "موقع البيانات";
+"settings.quit" = "إنهاء ذِكْر";

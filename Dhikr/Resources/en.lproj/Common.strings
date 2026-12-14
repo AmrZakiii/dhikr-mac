@@ -1,0 +1,71 @@
+/* Dhikr — Common English Strings */
+
+"app.name" = "Dhikr";
+"app.tagline" = "A gentle reminder during your Mac day";
+
+/* Presets */
+"preset.morning" = "Morning";
+"preset.work" = "Work";
+"preset.evening" = "Evening";
+"preset.copy.format" = "%@ (Copy)";
+
+/* Notifications */
+"notification.action.done" = "Done";
+"notification.action.snooze.one" = "In 1 min";
+"notification.action.snooze.two" = "In 2 min";
+"notification.action.snooze.few" = "In %d min";
+"notification.action.snooze.other" = "In %d min";
+"notification.test.body" = "This is a test reminder from Dhikr — it does not count toward your progress.";
+
+/* Recitation count phrases */
+"times.phrase.one" = "Recite once";
+"times.phrase.two" = "Recite 2 times";
+"times.phrase.few" = "Recite %d times";
+"times.phrase.other" = "Recite %d times";
+
+/* Units */
+"unit.hour.one" = "1 h";
+"unit.hour.two" = "2 h";
+"unit.hour.few" = "%d h";
+"unit.hour.other" = "%d h";
+
+"unit.minute.one" = "1 min";
+"unit.minute.two" = "2 min";
+"unit.minute.few" = "%d min";
+"unit.minute.other" = "%d min";
+
+"unit.second.one" = "1 s";
+"unit.second.two" = "2 s";
+"unit.second.few" = "%d s";
+"unit.second.other" = "%d s";
+
+"duration.hm.format" = "%@ %@";
+"menubar.countdown.hm" = "%dh %02dm";
+"menubar.countdown.m" = "%dm";
+
+/* Generic Buttons */
+"button.ok" = "OK";
+"button.cancel" = "Cancel";
+"button.close" = "Close";
+"button.quit" = "Quit Dhikr";
+"button.save" = "Save";
+"button.done" = "Done";
+"button.start" = "Start";
+"button.dismiss" = "Dismiss";
+
+/* Menu bar accessibility & status */
+"menubar.status.paused" = "Paused";
+"menubar.status.notifications_denied" = "Notifications denied";
+
+/* Errors */
+"error.session_already_active" = "A session is already in progress.";
+"error.no_session" = "There is no active session.";
+"error.stale_action" = "This action is no longer valid.";
+"error.persistence_failed" = "Could not save data: %@";
+"error.plan.no_positive_target" = "Select at least one phrase with a target above zero.";
+"error.plan.negative_target" = "Target counts must be valid non-negative numbers.";
+"error.plan.invalid_duration" = "Duration must be between 5 minutes and 24 hours.";
+"error.plan.invalid_batch_size" = "Invalid batch size.";
+"error.plan.empty_phrase" = "Phrase text cannot be empty.";
+"error.plan.interval_too_short" = "The interval between reminders is too short.";
+"error.plan.target_below_confirmed" = "Target cannot be lower than the already confirmed count.";

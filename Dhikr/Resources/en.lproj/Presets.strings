@@ -1,0 +1,64 @@
+/* Personal Presets & Daily Routine — English */
+
+"presets.title" = "Personal presets";
+"presets.note" = "Personal templates, not a prescribed morning/evening adhkar library.";
+
+"preset.morning" = "Morning";
+"preset.work" = "Work";
+"preset.evening" = "Evening";
+
+"preset.caption.morning" = "MORNING";
+"preset.caption.work" = "WORK";
+"preset.caption.evening" = "EVENING";
+"preset.caption.custom" = "CUSTOM";
+
+"presets.recitations.unit" = "recitations";
+"presets.recitations.label" = "%d recitations";
+"presets.batch.info" = "%@ · %d per reminder";
+"presets.batch.single" = "%@ · 1 per reminder";
+"presets.mode.single" = "Single";
+"presets.mode.grouped" = "Grouped";
+"presets.mode.smartMix" = "Smart Mix";
+
+"presets.action.start" = "Start";
+"presets.action.edit" = "Edit";
+"presets.action.duplicate" = "Duplicate";
+"presets.action.delete" = "Delete";
+"presets.action.more" = "More options";
+
+"presets.activeSessionNotice" = "An unfinished session is currently active. End or complete it before starting a preset.";
+"presets.startDisabledHint" = "Finish the active session before starting a new preset";
+
+"presets.new.caption" = "CUSTOM";
+"presets.new.title" = "New preset";
+"presets.new.subtitle" = "Create your own personal template";
+"presets.new.button" = "+ New preset";
+
+"presets.delete.title" = "Delete preset \"%@\"?";
+"presets.delete.message" = "Deleting this template does not affect your recorded history.";
+"presets.delete.confirm" = "Delete preset";
+"presets.delete.cancel" = "Cancel";
+
+"presets.frequent.title" = "Frequent reminders";
+"presets.frequent.message" = "This preset schedules reminders faster than every 2 minutes. Start anyway?";
+"presets.frequent.confirm" = "Start anyway";
+"presets.frequent.cancel" = "Cancel";
+
+"presets.error.title" = "Could not start preset";
+"presets.error.ok" = "OK";
+"presets.error.sessionActive" = "An unfinished session is already in progress.";
+"presets.error.invalidPlan" = "Please review this preset's targets and duration.";
+"presets.error.generic" = "An unexpected error occurred while starting.";
+
+"presets.routine.title" = "Daily routine";
+"presets.routine.toggle" = "Daily routine";
+"presets.routine.preset" = "Preset";
+"presets.routine.time" = "Start time";
+"presets.routine.explain" = "Runs at most once per local calendar day. Never replaces an active session and never backfills missed reminders.";
+"presets.routine.noPresets" = "Create a preset first to configure a daily routine.";
+
+"presets.duration.hours" = "%d hours";
+"presets.duration.hourOne" = "1 hour";
+"presets.duration.hourTwo" = "2 hours";
+"presets.duration.hoursMinutes" = "%d h %d min";
+"presets.duration.minutes" = "%d min";

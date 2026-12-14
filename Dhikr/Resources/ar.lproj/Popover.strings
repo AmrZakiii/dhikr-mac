@@ -1,0 +1,157 @@
+/* Header */
+"header.title" = "ذِكْر";
+"header.tagline" = "وَاذْكُرْ رَبَّكَ كَثِيرًا";
+"header.settings" = "الإعدادات";
+
+/* Banners */
+"banner.notif.notDetermined.title" = "الإشعارات غير مفعّلة بعد";
+"banner.notif.notDetermined.body" = "اسمح بالإشعارات لتصلك تذكيرات الورد في وقتها.";
+"banner.notif.allow" = "السماح بالإشعارات";
+"banner.notif.denied.title" = "الإشعارات متوقفة في النظام";
+"banner.notif.denied.body" = "لا يمكن إرسال التذكيرات التلقائية بدون إذن الإشعارات. يمكنك تفعيلها من إعدادات النظام، ويبقى العداد اليدوي متاحًا.";
+"banner.notif.openSettings" = "فتح إعدادات النظام";
+
+"banner.routine.title" = "حان وقت روتينك اليومي";
+"banner.routine.body" = "هل ترغب ببدء ورد «%@» الآن؟";
+"banner.routine.overlap.title" = "وقت الروتين اليومي";
+"banner.routine.overlap.body" = "لديك ورد قائم حاليًا، لذلك لم يُستبدل تلقائيًا.";
+"banner.routine.start" = "بدء الآن";
+"banner.routine.notToday" = "ليس اليوم";
+"banner.routine.dismiss" = "حسنًا";
+
+"banner.recovery.title" = "تمت استعادة الورد متوقفًا مؤقتًا";
+"banner.recovery.body" = "استأنف الورد عندما تكون مستعدًا للمتابعة.";
+
+"banner.error.title" = "تعذّر حفظ البيانات";
+"banner.error.generic" = "حدث خطأ أثناء حفظ التغييرات. حاول مرة أخرى.";
+"banner.error.alreadyActive" = "يوجد ورد قائم بالفعل.";
+"banner.error.noSession" = "لا يوجد ورد نشط حاليًا.";
+"banner.error.stale" = "لم يعد هذا الإجراء صالحًا للورد الحالي.";
+"banner.error.invalidPlan" = "تعذّر بدء الورد بسبب إعدادات الخطة.";
+
+/* Progress card */
+"progress.caption.today" = "ورد اليوم";
+"progress.caption.ready" = "الخطة الجاهزة";
+"progress.remaining" = "المتبقي: %@";
+"progress.plannedSummary" = "%@ إشعارًا خلال %@";
+"progress.ring.accessibility" = "نسبة الإنجاز %@، مكتمل %@ من %@";
+
+"count.dhikr.zero" = "0 ذكر";
+"count.dhikr.one" = "ذكر واحد";
+"count.dhikr.two" = "ذكران";
+"count.dhikr.few" = "%@ أذكار";
+"count.dhikr.many" = "%@ ذكرًا";
+"count.dhikr.other" = "%@ ذكر";
+
+/* Session states */
+"state.ready" = "جاهز للبدء";
+"state.active" = "الورد نشط";
+"state.paused" = "متوقف مؤقتًا";
+"state.completed" = "مكتمل";
+"state.ended" = "انتهى";
+"state.timeExpired" = "انتهى الوقت";
+
+/* Pause reasons */
+"pause.reason.manual" = "إيقاف يدوي";
+"pause.reason.sleep" = "سكون الجهاز";
+"pause.reason.inactive" = "توقف الجلسة";
+"pause.reason.quietHours" = "ساعات الهدوء";
+"pause.reason.permissionDenied" = "إذن الإشعارات";
+"pause.reason.launchRecovery" = "استعادة بعد التشغيل";
+"pause.reasons.prefix" = "السبب: %@";
+
+/* Pending reminder card */
+"pending.caption" = "تذكير حالي";
+"pending.snoozed.caption" = "تذكير مؤجّل";
+"pending.snoozed.until" = "مؤجّل حتى %@";
+"pending.done" = "تم الذكر";
+"pending.snooze" = "بعد %@";
+"pending.skip" = "تخطي";
+
+/* Idle quick configuration */
+"idle.duration.label" = "مدة الورد";
+"idle.batch.label" = "عدد الأذكار في كل إشعار";
+"idle.distribution.caption" = "توزيع الإشعارات";
+"idle.distribution.every" = "كل %@";
+"idle.distribution.detail" = "%@ خلال %@";
+"idle.frequent.warning" = "التذكيرات متقاربة جدًا (أقل من دقيقتين). يُنصح بزيادة العدد في كل إشعار أو إطالة المدة.";
+"idle.frequent.confirm" = "أفهم ذلك وأرغب في المتابعة";
+"idle.start" = "ابدأ الورد";
+"idle.start.deniedHint" = "فعّل الإشعارات أولًا لبدء الورد، أو استخدم العداد اليدوي أدناه.";
+"idle.customize" = "تخصيص الخطة…";
+"idle.duration.hourShort" = "%@h";
+
+"count.reminder.zero" = "0 إشعار";
+"count.reminder.one" = "إشعار واحد";
+"count.reminder.two" = "إشعاران";
+"count.reminder.few" = "%@ إشعارات";
+"count.reminder.many" = "%@ إشعارًا";
+"count.reminder.other" = "%@ إشعار";
+
+/* Active / paused next reminder card */
+"active.next.caption" = "التذكير القادم";
+"active.next.pausedCaption" = "متوقف مؤقتًا";
+"active.next.pausedNote" = "تُحتسب مدة الورد من الوقت النشط فقط. استأنف لجدولة التذكير القادم.";
+"active.next.after" = "بعد %@";
+"active.next.soon" = "بعد أقل من دقيقة";
+"active.next.at" = "الساعة %@";
+"active.next.intervalAndBatches" = "كل %@ · %@ متبقية";
+"active.track.onTrack" = "ضمن الوقت";
+"active.track.behind" = "قد ينتهي قبل الإكمال";
+"active.pause" = "إيقاف مؤقت";
+"active.resume" = "استئناف";
+"active.resume.disabledHint" = "يتطلب الاستئناف تفعيل إذن الإشعارات من إعدادات النظام.";
+"active.manualCount" = "عداد يدوي";
+"active.editPlan" = "تعديل الخطة";
+"active.endSession" = "إنهاء الورد";
+"active.end.confirm.title" = "إنهاء الورد الحالي؟";
+"active.end.confirm.message" = "ستُحفظ جميع الأذكار المسجّلة حتى الآن في السجل، ولن تُرسل تذكيرات إضافية لهذا الورد.";
+"active.end.confirm.action" = "إنهاء الورد";
+"active.end.confirm.cancel" = "إلغاء";
+
+/* Completed state */
+"completed.title" = "الحمد لله، أكملت وردك اليوم";
+"completed.summary" = "أتممت %@ في هذا الورد.";
+"completed.startNew" = "بدء ورد جديد";
+
+/* Ended state */
+"ended.title" = "انتهى الورد السابق";
+"ended.summary" = "سُجّل %@ من أصل %@ وحُفظ في السجل.";
+"ended.startNew" = "بدء ورد جديد";
+
+/* Time expired state */
+"expired.title" = "انتهى الوقت";
+"expired.summary" = "أتممت %@ من أصل %@ (المتبقي %@). يمكنك تمديد الوقت أو الإنهاء بما تم تسجيله.";
+"expired.extend30" = "تمديد 30 د";
+"expired.extend60" = "تمديد ساعة";
+"expired.finish" = "إنهاء بما تم";
+
+/* Footer */
+"footer.version" = "Dhikr · v1.0";
+"footer.manual" = "عداد يدوي";
+"footer.history" = "السجل";
+"footer.settings" = "الإعدادات";
+"footer.quit" = "إنهاء";
+
+/* Manual counter */
+"manual.title" = "عداد يدوي";
+"manual.close" = "إغلاق";
+"manual.phrase" = "الذكر";
+"manual.count" = "العدد";
+"manual.remainingHint" = "المتبقي من الهدف: %@";
+"manual.standaloneHint" = "لا يوجد ورد نشط حاليًا؛ سيُحفظ الذكر في السجل بشكل مستقل.";
+"manual.log" = "تسجيل";
+"manual.logged" = "تم تسجيل %@";
+"manual.loggedCapped" = "تم تسجيل %@ (حُدّد بالمتبقي: %@)";
+"manual.savedStandalone" = "تم تسجيل %@ وحفظه في السجل";
+"manual.invalidCount" = "أدخل عددًا صحيحًا أكبر من صفر.";
+"manual.noRemaining" = "اكتمل هذا الذكر بالفعل في الورد الحالي.";
+"manual.noPhrases" = "لا توجد أذكار متاحة للتسجيل.";
+"manual.shortcutHint" = "اختصار تأكيد التذكير: ⌘↩";
+
+/* Time unit helpers */
+"unit.minutes.one" = "دقيقة واحدة";
+"unit.minutes.two" = "دقيقتين";
+"unit.minutes.few" = "%@ دقائق";
+"unit.minutes.many" = "%@ دقيقة";
+"unit.minutes.other" = "%@ دقيقة";

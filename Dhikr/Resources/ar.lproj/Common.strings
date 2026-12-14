@@ -1,0 +1,71 @@
+/* Dhikr — Common Arabic Strings */
+
+"app.name" = "ذِكْر";
+"app.tagline" = "تذكيرٌ لطيف بذكر الله أثناء عملك";
+
+/* Presets */
+"preset.morning" = "ورد الصباح";
+"preset.work" = "ورد العمل";
+"preset.evening" = "ورد المساء";
+"preset.copy.format" = "%@ (نسخة)";
+
+/* Notifications */
+"notification.action.done" = "تم الذكر";
+"notification.action.snooze.one" = "بعد دقيقة واحدة";
+"notification.action.snooze.two" = "بعد دقيقتين";
+"notification.action.snooze.few" = "بعد %d دقائق";
+"notification.action.snooze.other" = "بعد %d دقيقة";
+"notification.test.body" = "هذا إشعار تجريبي من ذِكْر — لا يُحتسب ضمن تقدّمك.";
+
+/* Recitation count phrases */
+"times.phrase.one" = "ردّد الذكر مرة واحدة";
+"times.phrase.two" = "ردّد الذكر مرتين";
+"times.phrase.few" = "ردّد الذكر %d مرات";
+"times.phrase.other" = "ردّد الذكر %d مرة";
+
+/* Units */
+"unit.hour.one" = "ساعة واحدة";
+"unit.hour.two" = "ساعتان";
+"unit.hour.few" = "%d ساعات";
+"unit.hour.other" = "%d ساعة";
+
+"unit.minute.one" = "دقيقة واحدة";
+"unit.minute.two" = "دقيقتان";
+"unit.minute.few" = "%d دقائق";
+"unit.minute.other" = "%d دقيقة";
+
+"unit.second.one" = "ثانية واحدة";
+"unit.second.two" = "ثانيتان";
+"unit.second.few" = "%d ثوانٍ";
+"unit.second.other" = "%d ثانية";
+
+"duration.hm.format" = "%@ و%@";
+"menubar.countdown.hm" = "%dس %02dد";
+"menubar.countdown.m" = "%dد";
+
+/* Generic Buttons */
+"button.ok" = "حسنًا";
+"button.cancel" = "إلغاء";
+"button.close" = "إغلاق";
+"button.quit" = "إنهاء ذِكْر";
+"button.save" = "حفظ";
+"button.done" = "تم";
+"button.start" = "ابدأ";
+"button.dismiss" = "تجاهل";
+
+/* Menu bar accessibility & status */
+"menubar.status.paused" = "متوقف مؤقتًا";
+"menubar.status.notifications_denied" = "الإشعارات معطّلة";
+
+/* Errors */
+"error.session_already_active" = "توجد جلسة حالية غير منتهية.";
+"error.no_session" = "لا توجد جلسة حالية.";
+"error.stale_action" = "انتهت صلاحية هذا الإجراء.";
+"error.persistence_failed" = "تعذّر حفظ البيانات: %@";
+"error.plan.no_positive_target" = "اختر ذكرًا واحدًا على الأقل بعدد أكبر من صفر.";
+"error.plan.negative_target" = "يجب أن يكون عدد التكرار ضمن النطاق الصحيح.";
+"error.plan.invalid_duration" = "المدة يجب أن تكون بين 5 دقائق و24 ساعة.";
+"error.plan.invalid_batch_size" = "حجم الدفعة غير صالح.";
+"error.plan.empty_phrase" = "نص الذكر لا يمكن أن يكون فارغًا.";
+"error.plan.interval_too_short" = "الفاصل الزمني قصير جدًا مقارنة بعدد الدفعات.";
+"error.plan.target_below_confirmed" = "لا يمكن جعل الهدف أقل من العدد المؤكد بالفعل.";

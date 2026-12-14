@@ -44,6 +44,25 @@ final class HelpersTests: XCTestCase {
         XCTAssertEqual(night.nextBoundary(after: date(cal, 2026, 5, 2, 7, 0), calendar: cal), date(cal, 2026, 5, 2, 22, 0))
     }
 
+    func testQuietHoursAcrossDSTTransitions() {
+        let nyCal = makeCalendar("America/New_York")
+        let night = QuietHours(startMinutes: 22 * 60, endMinutes: 7 * 60)
+
+        // Spring forward: 2026-03-08 (02:00 jumps to 03:00). Night starts 03-07 22:00 EST and ends 03-08 07:00 EDT.
+        let beforeSpringEnd = date(nyCal, 2026, 3, 8, 6, 59)
+        let springEnd = date(nyCal, 2026, 3, 8, 7, 0)
+        XCTAssertTrue(night.contains(beforeSpringEnd, calendar: nyCal))
+        XCTAssertFalse(night.contains(springEnd, calendar: nyCal))
+        XCTAssertEqual(night.nextBoundary(after: date(nyCal, 2026, 3, 7, 22, 0), calendar: nyCal), springEnd)
+
+        // Fall back: 2026-11-01 (02:00 repeats 01:00). Night starts 10-31 22:00 EDT and ends 11-01 07:00 EST.
+        let beforeFallEnd = date(nyCal, 2026, 11, 1, 6, 59)
+        let fallEnd = date(nyCal, 2026, 11, 1, 7, 0)
+        XCTAssertTrue(night.contains(beforeFallEnd, calendar: nyCal))
+        XCTAssertFalse(night.contains(fallEnd, calendar: nyCal))
+        XCTAssertEqual(night.nextBoundary(after: date(nyCal, 2026, 10, 31, 22, 0), calendar: nyCal), fallEnd)
+    }
+
     // MARK: - RoutineEvaluator
 
     func testRoutineEvaluatorBasicStatesAndOncePerLocalDate() {
@@ -110,6 +129,17 @@ final class HelpersTests: XCTestCase {
         // Travelling west from Tokyo 2026-03-09 back to NY where it is still 2026-03-08
         routine.lastRunLocalDateKey = "2026-03-09"
         XCTAssertEqual(RoutineEvaluator.evaluate(routine: routine, now: date(nyCal, 2026, 3, 8, 18, 0), calendar: nyCal, hasUnfinishedSession: false), .none)
+
+        // DST gap: 02:30 does not exist on 2026-03-08 in NY (02:00 jumps to 03:00 EDT) -> resolves to 03:00
+        let gapRoutine = Routine(presetId: presetId, localStartMinutes: 2 * 60 + 30, enabled: true)
+        XCTAssertEqual(
+            RoutineEvaluator.evaluate(routine: gapRoutine, now: date(nyCal, 2026, 3, 8, 1, 59), calendar: nyCal, hasUnfinishedSession: false),
+            .none
+        )
+        XCTAssertEqual(
+            RoutineEvaluator.evaluate(routine: gapRoutine, now: date(nyCal, 2026, 3, 8, 3, 0), calendar: nyCal, hasUnfinishedSession: false),
+            .startNow(dateKey: "2026-03-08")
+        )
     }
 
     // MARK: - HistoryStats
@@ -142,19 +172,21 @@ final class HelpersTests: XCTestCase {
             CompletionEvent(sessionId: nil, targetId: nil, phraseId: nil, phraseSnapshot: "A", count: 20, source: .manual, createdAt: beforeMidnight, timezoneId: "America/New_York"),
             CompletionEvent(sessionId: nil, targetId: nil, phraseId: nil, phraseSnapshot: "A", count: 30, source: .manual, createdAt: atMidnight, timezoneId: "America/New_York"),
             CompletionEvent(sessionId: nil, targetId: nil, phraseId: nil, phraseSnapshot: "A", count: 15, source: .manual, createdAt: tokyoMorning, timezoneId: "Asia/Tokyo"),
+            CompletionEvent(sessionId: nil, targetId: nil, phraseId: nil, phraseSnapshot: "A", count: 0, source: .manual, createdAt: atMidnight, timezoneId: "Invalid/Zone"),
+            CompletionEvent(sessionId: nil, targetId: nil, phraseId: nil, phraseSnapshot: "A", count: 7, source: .manual, createdAt: atMidnight, timezoneId: "Invalid/Zone"),
             CompletionEvent(sessionId: nil, targetId: nil, phraseId: nil, phraseSnapshot: "A", count: -5, source: .manual, createdAt: atMidnight, timezoneId: "America/New_York"),
             CompletionEvent(sessionId: nil, targetId: nil, phraseId: nil, phraseSnapshot: "A", count: 100, source: .manual, createdAt: oldEventDate, timezoneId: "America/New_York"),
         ]
 
         let stats = HistoryStats.compute(events: events, now: now, calendar: nyCal)
-        XCTAssertEqual(stats.today, 40)
-        XCTAssertEqual(stats.last7.map(\.total), [0, 0, 0, 0, 0, 20, 40])
-        XCTAssertEqual(stats.week, 60)
-        XCTAssertEqual(stats.lifetime, 160)
+        XCTAssertEqual(stats.today, 47)
+        XCTAssertEqual(stats.last7.map(\.total), [0, 0, 0, 0, 0, 20, 47])
+        XCTAssertEqual(stats.week, 67)
+        XCTAssertEqual(stats.lifetime, 167)
 
         // dailyTotals with custom days
         let last3 = HistoryStats.dailyTotals(events: events, calendar: nyCal, days: 3, now: now)
-        XCTAssertEqual(last3.map(\.total), [0, 20, 40])
+        XCTAssertEqual(last3.map(\.total), [0, 20, 47])
 
         // perTarget
         let engine = SessionEngine()

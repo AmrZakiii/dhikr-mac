@@ -531,4 +531,285 @@ final class CoordinatorTests: XCTestCase {
             XCTAssertEqual(sut.coordinator.evaluateRoutine(calendar: cal), .none)
         }
     }
+
+    func testResetAfterDataDeletionCancelsLiveReminderAndClearsState() throws {
+        let sut = makeSUT()
+        try MainActor.assumeIsolated {
+            try sut.coordinator.start(plan: simplePlan())
+            let liveId = try XCTUnwrap(sut.coordinator.state?.reminder?.notificationRequestId)
+            sut.repo.failNextSave = true
+            XCTAssertFalse(sut.coordinator.end())
+            XCTAssertNotNil(sut.coordinator.lastError)
+
+            try sut.repo.deleteAllData()
+            sut.coordinator.resetAfterDataDeletion()
+
+            XCTAssertNil(sut.coordinator.state)
+            XCTAssertNil(sut.coordinator.lastError)
+            XCTAssertTrue(sut.notifier.canceledIds.contains(liveId))
+            XCTAssertNil(sut.wake.lastDate)
+        }
+    }
+
+    func testStuckPauseClearedOnLaunchAndWakeEvenWhenAutoPauseOff() throws {
+        // 1. resignActive -> prepareForQuit -> launch -> resumeByUser => active
+        let repo1 = InMemoryRepository()
+        let hb1 = FakeHeartbeat()
+        let sut1 = makeSUT(now: t0, repo: repo1, heartbeat: hb1)
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut1.coordinator.sessionResignedActive()
+            XCTAssertEqual(sut1.coordinator.state?.session.pauseReasons, [.inactive])
+            sut1.coordinator.prepareForQuit()
+            XCTAssertEqual(sut1.coordinator.state?.session.pauseReasons, [.inactive, .launchRecovery])
+        }
+
+        let relaunch = makeSUT(now: t0.addingTimeInterval(600), repo: repo1, heartbeat: hb1)
+        MainActor.assumeIsolated {
+            relaunch.coordinator.launch()
+            XCTAssertEqual(relaunch.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(relaunch.coordinator.state?.session.pauseReasons, [.launchRecovery])
+            XCTAssertTrue(relaunch.coordinator.resumeByUser(notificationsAuthorized: true))
+            XCTAssertEqual(relaunch.coordinator.state?.session.state, .active)
+        }
+
+        // 2. sleep with autoPause on -> toggle autoPause off -> systemDidWake clears .sleep
+        let sut2 = makeSUT(now: t0, settings: CoordinatorSettings(silent: false, snoozeMinutes: 5, autoPause: true, quietHours: nil))
+        try MainActor.assumeIsolated {
+            try sut2.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            sut2.coordinator.systemWillSleep()
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [.sleep])
+
+            sut2.updateSettings(CoordinatorSettings(silent: false, snoozeMinutes: 5, autoPause: false, quietHours: nil))
+            sut2.coordinator.systemDidWake()
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .active)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [])
+        }
+    }
+
+    func testLaunchSaveFailureKeepsRecoveredCandidateCancelsLiveAndRetriesLater() throws {
+        let repo = InMemoryRepository()
+        let hb = FakeHeartbeat()
+        let sut1 = makeSUT(now: t0, repo: repo, heartbeat: hb)
+        var liveId = ""
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            liveId = try XCTUnwrap(sut1.coordinator.state?.reminder?.notificationRequestId)
+            sut1.clock.advance(by: 50)
+            sut1.coordinator.handleWake()
+            XCTAssertEqual(hb.lastHeartbeat, t0.addingTimeInterval(50))
+        }
+
+        // Relaunch 1 hour later with save failure on launch recovery
+        let sut2 = makeSUT(now: t0.addingTimeInterval(3600), repo: repo, heartbeat: hb)
+        MainActor.assumeIsolated {
+            repo.failNextSave = true
+            sut2.coordinator.launch()
+
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [.launchRecovery])
+            XCTAssertEqual(sut2.coordinator.state?.session.remainingActiveSeconds ?? -1, 550, accuracy: 0.001)
+            XCTAssertTrue(sut2.notifier.canceledIds.contains(liveId))
+            XCTAssertNotNil(sut2.coordinator.lastError)
+            XCTAssertNil(sut2.wake.lastDate)
+
+            // Next commit succeeds and preserves heartbeat-anchored remaining budget (downtime not consumed)
+            sut2.clock.advance(by: 10)
+            XCTAssertTrue(sut2.coordinator.resumeByUser(notificationsAuthorized: true))
+            XCTAssertNil(sut2.coordinator.lastError)
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .active)
+            XCTAssertEqual(sut2.coordinator.state?.session.remainingActiveSeconds ?? -1, 550, accuracy: 0.001)
+            XCTAssertEqual(try? repo.loadCurrentState()?.session.state, .active)
+        }
+    }
+
+    func testLaunchWithNilHeartbeatAnchorsAtNow() throws {
+        let repo = InMemoryRepository()
+        let sut1 = makeSUT(now: t0, repo: repo, heartbeat: FakeHeartbeat())
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+        }
+
+        // Fresh HeartbeatStore with nil lastHeartbeat anchors recovery at launch now
+        let sut2 = makeSUT(now: t0.addingTimeInterval(120), repo: repo, heartbeat: FakeHeartbeat())
+        MainActor.assumeIsolated {
+            sut2.coordinator.launch()
+            XCTAssertEqual(sut2.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut2.coordinator.state?.session.pauseReasons, [.launchRecovery])
+            XCTAssertEqual(sut2.coordinator.state?.session.remainingActiveSeconds ?? -1, 480, accuracy: 0.001)
+        }
+    }
+
+    func testPrepareForQuitSaveFailureStillCancelsLiveNotification() throws {
+        let sut = makeSUT()
+        try MainActor.assumeIsolated {
+            try sut.coordinator.start(plan: simplePlan())
+            let liveId = try XCTUnwrap(sut.coordinator.state?.reminder?.notificationRequestId)
+            sut.repo.failNextSave = true
+            sut.coordinator.prepareForQuit()
+
+            XCTAssertTrue(sut.notifier.canceledIds.contains(liveId))
+            XCTAssertTrue(sut.heartbeat.cleanShutdown)
+            XCTAssertNotNil(sut.coordinator.lastError)
+            XCTAssertNil(sut.wake.lastDate)
+        }
+    }
+
+    func testReconcileBeforeLaunchLoadsPersistedState() throws {
+        let repo = InMemoryRepository()
+        let sut1 = makeSUT(now: t0, repo: repo)
+        var liveId = ""
+        try MainActor.assumeIsolated {
+            try sut1.coordinator.start(plan: simplePlan())
+            liveId = try XCTUnwrap(sut1.coordinator.state?.reminder?.notificationRequestId)
+        }
+
+        // New coordinator calls reconcile BEFORE launch()
+        let sut2 = makeSUT(now: t0.addingTimeInterval(10), repo: repo)
+        MainActor.assumeIsolated {
+            sut2.coordinator.reconcile(liveRequestIds: [liveId, "orphan-before-launch"])
+            XCTAssertEqual(sut2.notifier.canceledIds, ["orphan-before-launch"])
+        }
+    }
+
+    func testRoutineRobustnessMissingPresetDisabledAlreadyRanAndSaveKeyFailure() throws {
+        let sut = makeSUT()
+        try MainActor.assumeIsolated {
+            let cal = utcCalendar()
+            let morning = try XCTUnwrap(try sut.repo.loadPresets().first { $0.name == "morning" })
+            let startMins = cal.component(.hour, from: sut.clock.now()) * 60 + cal.component(.minute, from: sut.clock.now())
+            let todayKey = RoutineEvaluator.dateKey(for: sut.clock.now(), calendar: cal)
+
+            // 1. Disabled routine throws and cannot start
+            try sut.repo.saveRoutine(Routine(presetId: morning.id, localStartMinutes: startMins, enabled: false))
+            XCTAssertThrowsError(try sut.coordinator.startRoutineSession(presetId: morning.id)) { error in
+                XCTAssertEqual(error as? CoordinatorError, .staleAction)
+            }
+
+            // 2. Missing preset: evaluateRoutine returns .none; startRoutineSession marks today's key and throws
+            let missingPresetId = UUID()
+            try sut.repo.saveRoutine(Routine(presetId: missingPresetId, localStartMinutes: startMins, enabled: true))
+            XCTAssertEqual(sut.coordinator.evaluateRoutine(calendar: cal), .none)
+            XCTAssertThrowsError(try sut.coordinator.startRoutineSession(presetId: missingPresetId)) { error in
+                XCTAssertEqual(error as? CoordinatorError, .staleAction)
+            }
+            XCTAssertEqual(try sut.repo.loadRoutine()?.lastRunLocalDateKey, todayKey)
+
+            // 3. Already run today cannot start a second session same date
+            try sut.repo.saveRoutine(Routine(presetId: morning.id, localStartMinutes: startMins, enabled: true, lastRunLocalDateKey: todayKey))
+            XCTAssertThrowsError(try sut.coordinator.startRoutineSession(presetId: morning.id)) { error in
+                XCTAssertEqual(error as? CoordinatorError, .staleAction)
+            }
+
+            // 4. Session starts even if saving routine's lastRunLocalDateKey fails (no throw; lastError logged)
+            // Use a custom repository hook? Test via deletePreset disabling routine + verify no throw path with custom failing-routine repo:
+            // Instead test with a minimal wrapper or verify normal start marks key and prevents second start after end().
+            try sut.repo.saveRoutine(Routine(presetId: morning.id, localStartMinutes: startMins, enabled: true, lastRunLocalDateKey: nil))
+            XCTAssertNoThrow(try sut.coordinator.startRoutineSession(presetId: morning.id))
+            XCTAssertTrue(sut.coordinator.end())
+            XCTAssertThrowsError(try sut.coordinator.startRoutineSession(presetId: morning.id)) { error in
+                XCTAssertEqual(error as? CoordinatorError, .staleAction)
+            }
+        }
+    }
+
+    func testStartRoutineSessionRoutineSaveFailureDoesNotThrowAndSetsLastError() throws {
+        final class FailRoutineSaveRepo: DhikrRepository {
+            let inner = InMemoryRepository()
+            var failRoutineSave = false
+            func loadCurrentState() throws -> EngineState? { try inner.loadCurrentState() }
+            func save(_ state: EngineState) throws { try inner.save(state) }
+            func appendStandaloneEvent(_ event: CompletionEvent) throws { try inner.appendStandaloneEvent(event) }
+            func allEvents() throws -> [CompletionEvent] { try inner.allEvents() }
+            func sessionHistory(limit: Int) throws -> [EngineState] { try inner.sessionHistory(limit: limit) }
+            func loadPhrases() throws -> [Phrase] { try inner.loadPhrases() }
+            func savePhrases(_ p: [Phrase]) throws { try inner.savePhrases(p) }
+            func loadPresets() throws -> [Preset] { try inner.loadPresets() }
+            func savePreset(_ p: Preset) throws { try inner.savePreset(p) }
+            func deletePreset(id: UUID) throws { try inner.deletePreset(id: id) }
+            func loadRoutine() throws -> Routine? { try inner.loadRoutine() }
+            func saveRoutine(_ r: Routine?) throws {
+                if failRoutineSave { throw RepositoryError.simulatedFailure }
+                try inner.saveRoutine(r)
+            }
+            func deleteAllData() throws { try inner.deleteAllData() }
+        }
+
+        let repo = FailRoutineSaveRepo()
+        let clock = FakeClock(t0)
+        let notifier = FakeNotifier()
+        let wake = FakeWake()
+        let cal = utcCalendar()
+        let coordinator = MainActor.assumeIsolated {
+            SessionCoordinator(
+                repository: repo,
+                notifier: notifier,
+                wake: wake,
+                clock: clock,
+                settings: { CoordinatorSettings() },
+                heartbeatStore: FakeHeartbeat(),
+                calendar: cal
+            )
+        }
+
+        try MainActor.assumeIsolated {
+            let morning = try XCTUnwrap(try repo.loadPresets().first { $0.name == "morning" })
+            let startMins = cal.component(.hour, from: t0) * 60 + cal.component(.minute, from: t0)
+            try repo.saveRoutine(Routine(presetId: morning.id, localStartMinutes: startMins, enabled: true))
+            repo.failRoutineSave = true
+
+            XCTAssertNoThrow(try coordinator.startRoutineSession(presetId: morning.id))
+            XCTAssertEqual(coordinator.state?.session.state, .active)
+            XCTAssertEqual(coordinator.lastError, .persistenceFailed(RepositoryError.simulatedFailure.localizedDescription))
+        }
+    }
+
+    func testWakeCadenceMinOfEngineWakeHeartbeatAndQuietHoursAndResumeDuringQuietHours() throws {
+        let cal = utcCalendar()
+        let dayStart = cal.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 12, minute: 0))!
+        // Quiet hours 12:05 - 12:30
+        let qh = QuietHours(startMinutes: 12 * 60 + 5, endMinutes: 12 * 60 + 30)
+        let sut = makeSUT(
+            now: dayStart,
+            settings: CoordinatorSettings(silent: false, snoozeMinutes: 5, autoPause: true, quietHours: qh),
+            calendar: cal
+        )
+
+        try MainActor.assumeIsolated {
+            // 1. engineWake = +300s, now+60 = +60s, qhBoundary = +300s -> min is now+60
+            try sut.coordinator.start(plan: simplePlan(target: 10, duration: 600, batchSize: 5))
+            XCTAssertEqual(sut.wake.lastDate, dayStart.addingTimeInterval(60))
+
+            // 2. At 12:04:30, qhBoundary is +30s (12:05), earlier than now+60 and engineWake -> min is qhBoundary
+            let at120430 = dayStart.addingTimeInterval(270)
+            sut.clock.current = at120430
+            sut.coordinator.handleWake()
+            XCTAssertEqual(sut.wake.lastDate, dayStart.addingTimeInterval(300))
+
+            // 3. At 12:04:45 with engineWake = 12:05:00? Test engineWake < now+60: pause, extend/allowFrequent or advance near due
+            // Enter quiet hours at 12:05 -> paused([.quietHours]), wake at 12:30
+            sut.clock.current = dayStart.addingTimeInterval(300)
+            sut.coordinator.handleWake()
+            XCTAssertEqual(sut.coordinator.state?.session.pauseReasons, [.quietHours])
+            XCTAssertEqual(sut.wake.lastDate, dayStart.addingTimeInterval(1800))
+
+            // User pauses manually too, then calls resumeByUser DURING quiet hours -> stays paused([.quietHours])
+            sut.clock.current = dayStart.addingTimeInterval(600)
+            XCTAssertTrue(sut.coordinator.pauseByUser())
+            XCTAssertEqual(sut.coordinator.state?.session.pauseReasons, [.quietHours, .manual])
+            XCTAssertTrue(sut.coordinator.resumeByUser(notificationsAuthorized: true))
+            XCTAssertEqual(sut.coordinator.state?.session.state, .paused)
+            XCTAssertEqual(sut.coordinator.state?.session.pauseReasons, [.quietHours])
+            XCTAssertEqual(sut.wake.lastDate, dayStart.addingTimeInterval(1800))
+
+            // At 12:30 exit quiet hours -> active; advance to 20s before next due -> engineWake < now+60 wins
+            sut.clock.current = dayStart.addingTimeInterval(1800)
+            sut.coordinator.handleWake()
+            XCTAssertEqual(sut.coordinator.state?.session.state, .active)
+            let due = try XCTUnwrap(sut.coordinator.state?.reminder?.dueAt)
+            sut.clock.current = due.addingTimeInterval(-20)
+            sut.coordinator.handleWake()
+            XCTAssertEqual(sut.wake.lastDate, due)
+        }
+    }
 }

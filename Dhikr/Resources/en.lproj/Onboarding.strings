@@ -1,0 +1,56 @@
+/* Navigation */
+"nav.back" = "Back";
+"nav.next" = "Next";
+"nav.stepProgress" = "Step %@ of %@";
+
+/* Step 1: Welcome */
+"welcome.title" = "ذِكْر";
+"welcome.subtitle" = "Small moments. A lasting habit.";
+"welcome.body" = "Gentle dhikr reminders while you work on your Mac, with one-click confirmation after you recite.";
+"welcome.privacy.title" = "Private by design";
+"welcome.privacy.item1" = "No account or sign-in";
+"welcome.privacy.item2" = "No network access or external servers";
+"welcome.privacy.item3" = "All data stays locally on this Mac";
+"welcome.language" = "Language";
+"welcome.language.ar" = "العربية";
+"welcome.language.en" = "English";
+
+/* Step 2: Launch at login */
+"login.title" = "Launch at login";
+"login.body" = "Optionally start Dhikr automatically in your menu bar when you log in. This is off by default and only enabled with your choice.";
+"login.toggle" = "Launch Dhikr at login";
+"login.note" = "macOS may ask you to approve this in System Settings → General → Login Items.";
+"login.status.enabled" = "Status: Enabled";
+"login.status.disabled" = "Status: Off";
+"login.status.requiresApproval" = "Status: Requires approval in System Settings";
+"login.status.unavailable" = "Status: Unavailable in this run environment";
+"login.openSettings" = "Open Login Items";
+
+/* Step 3: Plan */
+"plan.title" = "Choose your personal plan";
+"plan.body" = "Pick your phrases, personal targets, and duration. No reminders will be sent until you explicitly start a session.";
+"plan.note" = "These are personal organizational targets that you can edit anytime.";
+"plan.duration" = "Duration";
+"plan.batch" = "Per reminder";
+"plan.mode" = "Mode";
+"plan.preview" = "Total %@ · %@ · every %@";
+
+/* Step 4: Notifications */
+"notif.title" = "Notifications";
+"notif.body" = "Dhikr uses native macOS notifications to deliver one calm reminder at a time with Done and Snooze actions.";
+"notif.allow" = "Allow notifications";
+"notif.status.authorized" = "Notifications are enabled and ready.";
+"notif.status.provisional" = "Notifications are enabled provisionally.";
+"notif.status.notDetermined" = "Notification permission has not been requested yet.";
+"notif.status.denied" = "Notifications are disabled in System Settings.";
+"notif.deniedNote" = "Automatic reminders require permission in System Settings. You can still count manually and edit your plan anytime.";
+"notif.openSettings" = "Open System Settings";
+
+/* Step 5: Finish */
+"finish.title" = "You're all set";
+"finish.body" = "Dhikr lives quietly in the top menu bar without cluttering your Dock.";
+"finish.summary" = "Ready plan: %@ over %@ (%@)";
+"finish.startNow" = "Start session now";
+"finish.later" = "Later";
+"finish.deniedHint" = "Enable notifications to start now, or choose Later to open the menu-bar dashboard.";
+"finish.tip" = "You can access Settings, History, and Quit anytime from the Dhikr icon in your menu bar.";

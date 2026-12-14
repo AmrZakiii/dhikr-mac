@@ -169,4 +169,114 @@ final class PersistenceTests: XCTestCase {
         store.lastHeartbeat = nil
         XCTAssertNil(store.lastHeartbeat)
     }
+
+    func testSubSecondDatesRoundTripCompactJSONAndLegacyISO8601Decoding() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fileURL = dir.appendingPathComponent("store.json")
+
+        let subSecondStart = Date(timeIntervalSince1970: 1_800_000_123.456789)
+        let engine = SessionEngine()
+        let repo1 = JSONFileRepository(fileURL: fileURL)
+        let phrases = try repo1.loadPhrases()
+        let plan = Plan(entries: [PlanEntry(phraseId: phrases[0].id, phraseSnapshot: phrases[0].textAr, target: 10)], durationSeconds: 600, batchSize: 5, mode: .grouped)
+        var (state, _) = try engine.start(plan: plan, now: subSecondStart, timeZone: TimeZone(identifier: "UTC")!)
+        _ = engine.advance(&state, now: subSecondStart.addingTimeInterval(300.125))
+        _ = engine.confirm(&state, reminderId: state.reminder!.id, generation: state.reminder!.generation, now: subSecondStart.addingTimeInterval(300.625))
+        try repo1.save(state)
+
+        // Compact JSON (no pretty-printed newlines)
+        let raw = try String(contentsOf: fileURL, encoding: .utf8)
+        XCTAssertFalse(raw.contains("\n"))
+
+        // Sub-second dates round-trip identically
+        let repo2 = JSONFileRepository(fileURL: fileURL)
+        let loaded = try XCTUnwrap(try repo2.loadCurrentState())
+        XCTAssertEqual(loaded, state)
+        XCTAssertEqual(loaded.session.startedAt.timeIntervalSince1970, subSecondStart.timeIntervalSince1970, accuracy: 1e-6)
+
+        // Legacy ISO-8601 string dates (both with and without fractional seconds) decode cleanly
+        let legacyURL = dir.appendingPathComponent("legacy.json")
+        let legacyJSON = """
+        {"schemaVersion":1,"phrases":[{"id":"00000000-0000-4000-8000-000000000001","textAr":"A","textEn":"A","isCustom":false,"sortOrder":0,"createdAt":"2026-12-14T10:00:00Z"}],"presets":[],"sessions":[],"standaloneEvents":[{"id":"00000000-0000-4000-8000-000000000099","phraseSnapshot":"A","count":5,"source":"manual","createdAt":"2026-12-14T10:00:00.250Z","timezoneId":"UTC"}]}
+        """
+        try Data(legacyJSON.utf8).write(to: legacyURL)
+        let legacyRepo = JSONFileRepository(fileURL: legacyURL)
+        let legacyEvents = try legacyRepo.allEvents()
+        XCTAssertEqual(legacyEvents.count, 1)
+        XCTAssertEqual(legacyEvents[0].count, 5)
+    }
+
+    func testUnreadableFileThrowsReadFailedWithoutMovingFile() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // Creating a directory at fileURL makes fileExists == true and Data(contentsOf:) fail
+        let fileURL = dir.appendingPathComponent("store.json")
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        let repo = JSONFileRepository(fileURL: fileURL)
+        XCTAssertThrowsError(try repo.loadCurrentState()) { error in
+            guard case RepositoryError.readFailed = error else {
+                XCTFail("Expected RepositoryError.readFailed, got \(error)")
+                return
+            }
+        }
+        XCTAssertFalse(repo.recoveredFromCorruption)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+    }
+
+    func testDeletePresetDisablesReferencingRoutineAndHistoryAndEventsQueries() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let repo = JSONFileRepository(fileURL: dir.appendingPathComponent("store.json"))
+
+        let presets = try repo.loadPresets()
+        let morning = presets[0]
+        let work = presets[1]
+        try repo.saveRoutine(Routine(presetId: morning.id, localStartMinutes: 8 * 60, enabled: true))
+
+        // Deleting an unrelated preset keeps routine enabled
+        try repo.deletePreset(id: work.id)
+        XCTAssertEqual(try repo.loadRoutine()?.enabled, true)
+
+        // Deleting the referenced preset disables the routine
+        try repo.deletePreset(id: morning.id)
+        XCTAssertEqual(try repo.loadRoutine()?.enabled, false)
+
+        // Multiple sessions + re-save upsert + standalone events + sessionHistory order/limit
+        let engine = SessionEngine()
+        let phrases = try repo.loadPhrases()
+        let plan = Plan(entries: [PlanEntry(phraseId: phrases[0].id, phraseSnapshot: phrases[0].textAr, target: 10)], durationSeconds: 600, batchSize: 5, mode: .grouped)
+        var (s1, _) = try engine.start(plan: plan, now: t0, timeZone: TimeZone(identifier: "UTC")!)
+        _ = engine.logManual(&s1, targetId: s1.session.targets[0].id, count: 3, now: t0.addingTimeInterval(5))
+        try repo.save(s1)
+        // Re-save same session with additional event -> must upsert, not duplicate events
+        _ = engine.logManual(&s1, targetId: s1.session.targets[0].id, count: 2, now: t0.addingTimeInterval(10))
+        try repo.save(s1)
+
+        var (s2, _) = try engine.start(plan: plan, now: t0.addingTimeInterval(100), timeZone: TimeZone(identifier: "UTC")!)
+        _ = engine.logManual(&s2, targetId: s2.session.targets[0].id, count: 4, now: t0.addingTimeInterval(110))
+        try repo.save(s2)
+
+        let (s3, _) = try engine.start(plan: plan, now: t0.addingTimeInterval(200), timeZone: TimeZone(identifier: "UTC")!)
+        try repo.save(s3)
+
+        let standalone = SessionEngine.manualEventOutsideSession(phrase: phrases[1], count: 6, now: t0.addingTimeInterval(300), timeZone: TimeZone(identifier: "UTC")!)
+        try repo.appendStandaloneEvent(standalone)
+
+        let all = try repo.allEvents()
+        XCTAssertEqual(all.count, 4)
+        XCTAssertEqual(all.map(\.count), [3, 2, 4, 6])
+
+        XCTAssertEqual(try repo.sessionHistory(limit: 0).count, 0)
+        XCTAssertEqual(try repo.sessionHistory(limit: 2).map(\.session.id), [s3.session.id, s2.session.id])
+        XCTAssertEqual(try repo.sessionHistory(limit: 10).map(\.session.id), [s3.session.id, s2.session.id, s1.session.id])
+
+        // deleteAllData clears sessions & events while keeping phrases & remaining presets
+        try repo.deleteAllData()
+        XCTAssertNil(try repo.loadCurrentState())
+        XCTAssertEqual(try repo.allEvents(), [])
+        XCTAssertEqual(try repo.loadPhrases().count, 7)
+        XCTAssertEqual(try repo.loadPresets().count, 1)
+    }
 }

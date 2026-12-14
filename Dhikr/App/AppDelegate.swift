@@ -1,0 +1,226 @@
+import AppKit
+import Combine
+import Foundation
+import UserNotifications
+
+// OWNER: H3. NSApplicationDelegate wiring coordinator lifecycle, notifications, monitor, wake timer, and settings sinks.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let env: AppEnvironment
+
+    private let activityMonitor: ActivityMonitor
+    private let wakeTimer: WakeTimer
+    private var cancellables: Set<AnyCancellable> = []
+    private var activeAppObserver: NSObjectProtocol?
+    private var didPrepareForQuit = false
+
+    override init() {
+        let settings = SettingsStore()
+        L10n.language = settings.language
+
+        let clock: Clock
+        let storeURL: URL
+        let heartbeatPrefix: String
+        let demoSpeed: Double
+        let isDemoMode: Bool
+
+        #if DEBUG
+        if let configuredSpeed = DemoConfig.speed {
+            let launchTime = Date()
+            clock = DemoClock(launchWallTime: launchTime, speed: configuredSpeed)
+            storeURL = JSONFileRepository.defaultURL()
+                .deletingLastPathComponent()
+                .appendingPathComponent("store-demo.json")
+            heartbeatPrefix = "dhikr.demo."
+            demoSpeed = configuredSpeed
+            isDemoMode = true
+        } else {
+            clock = SystemClock()
+            storeURL = JSONFileRepository.defaultURL()
+            heartbeatPrefix = "dhikr."
+            demoSpeed = 1.0
+            isDemoMode = false
+        }
+        #else
+        clock = SystemClock()
+        storeURL = JSONFileRepository.defaultURL()
+        heartbeatPrefix = "dhikr."
+        demoSpeed = 1.0
+        isDemoMode = false
+        #endif
+
+        let repository = JSONFileRepository(fileURL: storeURL)
+        let heartbeatStore = UserDefaultsHeartbeatStore(keyPrefix: heartbeatPrefix)
+        let notifications = NotificationService(
+            nowProvider: { clock.now() },
+            timeScale: demoSpeed
+        )
+        let wakeTimer = WakeTimer(
+            nowProvider: { clock.now() },
+            timeScale: demoSpeed
+        )
+        let coordinator = SessionCoordinator(
+            engine: SessionEngine(),
+            repository: repository,
+            notifier: notifications,
+            wake: wakeTimer,
+            clock: clock,
+            settings: { settings.coordinatorSettings },
+            heartbeatStore: heartbeatStore
+        )
+        let loginItem = LoginItemService()
+        let environment = AppEnvironment(
+            coordinator: coordinator,
+            repository: repository,
+            settings: settings,
+            notifications: notifications,
+            loginItem: loginItem,
+            windowManager: WindowManager.shared,
+            wakeTimer: wakeTimer,
+            isDemoMode: isDemoMode,
+            demoSpeed: demoSpeed
+        )
+
+        notifications.coordinator = coordinator
+        notifications.settings = settings
+        WindowManager.shared.configure(env: environment)
+
+        self.env = environment
+        self.wakeTimer = wakeTimer
+        self.activityMonitor = ActivityMonitor(coordinator: coordinator)
+        super.init()
+
+        wakeTimer.routineProvider = { [weak environment] in
+            environment?.routine
+        }
+        wakeTimer.onFire = { [weak self] in
+            self?.handleWakeOrTimeChange()
+        }
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        env.notifications.configureDelegateAndCategories()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+
+        env.coordinator.launch()
+        reconcileAndRefreshNotifications()
+        env.loginItem.refreshStatus()
+
+        activityMonitor.start()
+        wakeTimer.startObservingSystemEvents()
+        observeAppActivation()
+        wireSettingsObservers()
+
+        env.evaluateRoutine()
+
+        if !env.settings.onboardingComplete {
+            WindowManager.show(.onboarding)
+        }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        prepareForQuitIfNeeded()
+        return .terminateNow
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        prepareForQuitIfNeeded()
+        activityMonitor.stop()
+        wakeTimer.stop()
+        if let activeAppObserver {
+            NotificationCenter.default.removeObserver(activeAppObserver)
+            self.activeAppObserver = nil
+        }
+    }
+
+    // MARK: - Private
+
+    private func handleWakeOrTimeChange() {
+        env.coordinator.handleWake()
+        env.evaluateRoutine()
+        env.notifications.refreshAuthorization()
+        wakeTimer.refreshRoutineSchedule()
+    }
+
+    private func reconcileAndRefreshNotifications() {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let liveIds = await self.env.notifications.fetchLiveRequestIds()
+            self.env.coordinator.reconcile(liveRequestIds: liveIds)
+            await self.env.notifications.refreshAuthorizationAsync()
+        }
+    }
+
+    private func observeAppActivation() {
+        activeAppObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.env.notifications.refreshAuthorization()
+                self?.env.loginItem.refreshStatus()
+            }
+        }
+    }
+
+    private func wireSettingsObservers() {
+        let settings = env.settings
+
+        settings.$language
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] language in
+                guard let self else { return }
+                L10n.language = language
+                self.env.notifications.registerCategories()
+                self.env.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        settings.$snoozeMinutes
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.env.notifications.registerCategories()
+            }
+            .store(in: &cancellables)
+
+        Publishers.CombineLatest3(
+            settings.$quietHoursEnabled,
+            settings.$quietStartMinutes,
+            settings.$quietEndMinutes
+        )
+        .dropFirst()
+        .receive(on: RunLoop.main)
+        .sink { [weak self] _ in
+            self?.env.coordinator.refreshQuietHours()
+        }
+        .store(in: &cancellables)
+
+        settings.$displayMode
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.env.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        settings.$appearance
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.env.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+    }
+
+    private func prepareForQuitIfNeeded() {
+        guard !didPrepareForQuit else { return }
+        didPrepareForQuit = true
+        env.coordinator.prepareForQuit()
+    }
+}

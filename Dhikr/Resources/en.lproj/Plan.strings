@@ -1,0 +1,97 @@
+/* Header */
+"header.title.new" = "Build your plan";
+"header.subtitle.new" = "Select phrases and set your personal target for each";
+"header.title.editActive" = "Edit active session";
+"header.subtitle.editActive" = "Already confirmed counts are preserved when changes are applied";
+"header.title.newPreset" = "New personal preset";
+"header.subtitle.newPreset" = "Save a reusable template for starting sessions quickly";
+"header.title.editPreset" = "Edit personal preset";
+"header.subtitle.editPreset" = "Update phrases, targets, duration, and batch size";
+"header.note" = "These are personal targets, not prescribed counts.";
+
+/* Preset name */
+"preset.name.label" = "Preset name";
+"preset.name.placeholder" = "e.g. Midday plan";
+"preset.save.sheetTitle" = "Save as personal preset";
+"preset.save.sheetSubtitle" = "A personal template you can reuse anytime.";
+"preset.save.button" = "Save as preset";
+"preset.save.confirm" = "Save";
+"preset.save.cancel" = "Cancel";
+"preset.save.emptyError" = "Enter a preset name first.";
+"preset.savedBanner" = "Saved preset \"%@\"";
+
+/* Phrases section */
+"phrases.section" = "Phrases & targets";
+"phrases.addCustom" = "+ Add custom phrase";
+"phrases.doneBadge" = "✓ %@ done";
+"phrases.delete" = "Delete custom phrase";
+"phrases.custom.arabicLabel" = "Arabic text (required)";
+"phrases.custom.arabicPlaceholder" = "Enter Arabic phrase";
+"phrases.custom.englishLabel" = "English meaning (optional)";
+"phrases.custom.englishPlaceholder" = "Optional";
+"phrases.custom.add" = "Add";
+"phrases.custom.cancel" = "Cancel";
+"phrases.custom.quickSuggestion" = "Quick add testimony:";
+"phrases.custom.emptyError" = "Enter an Arabic phrase before adding.";
+
+/* Duration */
+"duration.label" = "Session duration";
+"duration.custom" = "Custom";
+"duration.customMinutes" = "Duration in minutes (5–1440)";
+"duration.hourPill" = "%@h";
+
+/* Batch size */
+"batch.label" = "Count per reminder";
+"batch.custom" = "Custom";
+"batch.customCount" = "Recitations per reminder";
+"batch.singleNote" = "In Single mode, each reminder prompts 1 recitation.";
+
+/* Mode */
+"mode.label" = "Distribution mode";
+"mode.single.title" = "Single";
+"mode.single.desc" = "One recitation per reminder, rotating through phrases.";
+"mode.grouped.title" = "Grouped";
+"mode.grouped.desc" = "Repeats one phrase until its target is reached, then moves on.";
+"mode.smartMix.title" = "Smart Mix";
+"mode.smartMix.desc" = "Balanced rotation across phrases, one clear phrase per reminder.";
+
+/* Stats / preview */
+"stats.total" = "TOTAL";
+"stats.reminders" = "REMINDERS";
+"stats.every" = "EVERY";
+"stats.estimatedEnd" = "Estimated end (active time): %@";
+
+/* Warnings & validation */
+"warning.frequent" = "Reminders are under 2 minutes apart (%@). Consider increasing count per reminder or session duration.";
+"warning.frequent.confirm" = "I understand reminders will be frequent";
+
+"error.noPositiveTarget" = "Select at least one phrase with a target above zero.";
+"error.negativeTarget" = "Targets must be whole numbers between 0 and 100,000.";
+"error.invalidDuration" = "Duration must be between 5 minutes and 24 hours.";
+"error.invalidBatchSize" = "Count per reminder must be between 1 and 10,000.";
+"error.emptyPhrase" = "Phrase text cannot be empty.";
+"error.intervalTooShort" = "Interval is too short (below the minimum cadence). Increase duration or batch size.";
+"error.targetBelowConfirmed" = "Target cannot be lower than the already confirmed count.";
+"error.activeSessionExists" = "A session is already active. Edit or end it before starting a new one.";
+"error.notificationsDenied" = "Notifications are disabled in System Settings. Enable them before starting.";
+"error.persistence" = "Could not save changes: %@";
+
+/* Active session diff & confirmation */
+"editActive.diffTitle" = "Summary of changes";
+"editActive.noChanges" = "No changes yet.";
+"editActive.diffTotal" = "Total: %@ → %@";
+"editActive.diffDuration" = "Duration: %@ → %@";
+"editActive.diffBatch" = "Batch size: %@ → %@";
+"editActive.diffMode" = "Mode: %@ → %@";
+"editActive.diffPreserved" = "Confirmed counts (%@) are preserved; only the remaining recitations are redistributed.";
+"editActive.apply" = "Apply changes";
+"editActive.confirmTitle" = "Apply changes to active session?";
+"editActive.confirmMessage" = "Your confirmed counts will be preserved and the next reminder will be rescheduled using the updated plan.";
+"editActive.confirmApply" = "Apply";
+"editActive.appliedBanner" = "Active session updated.";
+
+/* Actions */
+"action.start" = "Start session";
+"action.savePreset" = "Save as preset";
+"action.save" = "Save";
+"action.cancel" = "Cancel";

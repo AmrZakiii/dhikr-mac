@@ -31,6 +31,7 @@ public struct StoreFile: Codable, Equatable {
 /// Errors specific to repository loading and schema versioning.
 public enum RepositoryError: Error, Equatable, Sendable {
     case unsupportedSchemaVersion(Int)
+    case readFailed(String)
     case simulatedFailure
 }
 
@@ -153,6 +154,14 @@ private enum RepositorySupport {
             store.presets.append(preset)
         }
     }
+
+    static func deletePreset(id: UUID, in store: inout StoreFile) {
+        store.presets.removeAll { $0.id == id }
+        if var routine = store.routine, routine.presetId == id {
+            routine.enabled = false
+            store.routine = routine
+        }
+    }
 }
 
 /// Atomic JSON-file persistence implementing `DhikrRepository`.
@@ -171,12 +180,37 @@ public final class JSONFileRepository: DhikrRepository {
         self.fileManager = fileManager
 
         let enc = JSONEncoder()
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        enc.dateEncodingStrategy = .iso8601
+        enc.outputFormatting = [.sortedKeys]
+        enc.dateEncodingStrategy = .secondsSince1970
         self.encoder = enc
 
         let dec = JSONDecoder()
-        dec.dateDecodingStrategy = .iso8601
+        dec.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            if let seconds = try? container.decode(Double.self) {
+                return Date(timeIntervalSince1970: seconds)
+            }
+            if let isoString = try? container.decode(String.self) {
+                let fractional = ISO8601DateFormatter()
+                fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+                if let date = fractional.date(from: isoString) {
+                    return date
+                }
+                let standard = ISO8601DateFormatter()
+                standard.formatOptions = [.withInternetDateTime]
+                if let date = standard.date(from: isoString) {
+                    return date
+                }
+                throw DecodingError.dataCorruptedError(
+                    in: container,
+                    debugDescription: "Invalid ISO-8601 date string: \(isoString)"
+                )
+            }
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Expected numeric timestamp or ISO-8601 date string"
+            )
+        }
         self.decoder = dec
     }
 
@@ -239,7 +273,7 @@ public final class JSONFileRepository: DhikrRepository {
 
     public func deletePreset(id: UUID) throws {
         var store = try ensureLoaded()
-        store.presets.removeAll { $0.id == id }
+        RepositorySupport.deletePreset(id: id, in: &store)
         try write(store)
     }
 
@@ -282,10 +316,7 @@ public final class JSONFileRepository: DhikrRepository {
         do {
             data = try Data(contentsOf: fileURL)
         } catch {
-            try quarantineCorruptFile()
-            let fresh = RepositorySupport.makeSeededStore()
-            self.cache = fresh
-            return fresh
+            throw RepositoryError.readFailed(error.localizedDescription)
         }
 
         if let probe = try? decoder.decode(SchemaProbe.self, from: data) {
@@ -386,7 +417,7 @@ public final class InMemoryRepository: DhikrRepository {
 
     public func deletePreset(id: UUID) throws {
         try guardWrite()
-        store.presets.removeAll { $0.id == id }
+        RepositorySupport.deletePreset(id: id, in: &store)
     }
 
     public func loadRoutine() throws -> Routine? {

@@ -1,0 +1,97 @@
+/* Header */
+"header.title.new" = "إعداد وردك";
+"header.subtitle.new" = "اختر الأذكار والعدد المستهدف لكل ذكر";
+"header.title.editActive" = "تعديل الورد الحالي";
+"header.subtitle.editActive" = "تُحفظ الأذكار المُنجزة كما هي عند تطبيق التغييرات";
+"header.title.newPreset" = "قالب شخصي جديد";
+"header.subtitle.newPreset" = "احفظ خطة مخصصة للعودة إليها لاحقًا";
+"header.title.editPreset" = "تعديل القالب الشخصي";
+"header.subtitle.editPreset" = "عدّل الأذكار والمدة والدفعات لهذا القالب";
+"header.note" = "هذه أهداف شخصية للتنظيم، وليست أعدادًا شرعية محددة.";
+
+/* Preset name */
+"preset.name.label" = "اسم القالب";
+"preset.name.placeholder" = "مثال: ورد الضحى";
+"preset.save.sheetTitle" = "حفظ كقالب شخصي";
+"preset.save.sheetSubtitle" = "قالب شخصي لتسهيل بدء الورد لاحقًا.";
+"preset.save.button" = "حفظ كقالب";
+"preset.save.confirm" = "حفظ";
+"preset.save.cancel" = "إلغاء";
+"preset.save.emptyError" = "أدخل اسمًا للقالب أولًا.";
+"preset.savedBanner" = "تم حفظ القالب «%@»";
+
+/* Phrases section */
+"phrases.section" = "الأذكار والأهداف";
+"phrases.addCustom" = "+ إضافة ذكر مخصص";
+"phrases.doneBadge" = "✓ تم %@";
+"phrases.delete" = "حذف الذكر المخصص";
+"phrases.custom.arabicLabel" = "النص العربي (مطلوب)";
+"phrases.custom.arabicPlaceholder" = "أدخل الذكر بالتشكيل أو بدونه";
+"phrases.custom.englishLabel" = "المعنى بالإنجليزية (اختياري)";
+"phrases.custom.englishPlaceholder" = "اختياري";
+"phrases.custom.add" = "إضافة";
+"phrases.custom.cancel" = "إلغاء";
+"phrases.custom.quickSuggestion" = "إضافة الشهادة:";
+"phrases.custom.emptyError" = "يرجى كتابة نص الذكر قبل الإضافة.";
+
+/* Duration */
+"duration.label" = "مدة الورد";
+"duration.custom" = "مخصص";
+"duration.customMinutes" = "المدة بالدقائق (5 – 1440)";
+"duration.hourPill" = "%@h";
+
+/* Batch size */
+"batch.label" = "التكرار في الإشعار الواحد";
+"batch.custom" = "مخصص";
+"batch.customCount" = "العدد في كل إشعار";
+"batch.singleNote" = "في وضع «مفرد»، يُعرض ذكر واحد في كل إشعار.";
+
+/* Mode */
+"mode.label" = "أسلوب التوزيع";
+"mode.single.title" = "مفرد";
+"mode.single.desc" = "ترديد واحد في كل إشعار مع التناوب بين الأذكار.";
+"mode.grouped.title" = "مجمّع";
+"mode.grouped.desc" = "تكرار الذكر نفسه حتى يكتمل هدفه ثم الانتقال للتالي.";
+"mode.smartMix.title" = "توزيع متوازن";
+"mode.smartMix.desc" = "تناوب متوازن بين الأذكار بدفعات واضحة لذكر واحد في كل إشعار.";
+
+/* Stats / preview */
+"stats.total" = "الإجمالي";
+"stats.reminders" = "الإشعارات";
+"stats.every" = "كل";
+"stats.estimatedEnd" = "الانتهاء المتوقع (بناءً على الوقت النشط): %@";
+
+/* Warnings & validation */
+"warning.frequent" = "الفاصل بين التذكيرات أقل من دقيقتين (%@). يُنصح بزيادة التكرار لكل إشعار أو إطالة المدة.";
+"warning.frequent.confirm" = "أفهم أن التذكيرات ستكون متقاربة جدًا وأرغب بالمتابعة";
+
+"error.noPositiveTarget" = "اختر ذكرًا واحدًا على الأقل بهدف أكبر من صفر.";
+"error.negativeTarget" = "يجب أن تكون الأهداف أعدادًا صحيحة بين 0 و 100000.";
+"error.invalidDuration" = "يجب أن تكون المدة بين 5 دقائق و 24 ساعة.";
+"error.invalidBatchSize" = "يجب أن يكون العدد في كل إشعار بين 1 و 10000.";
+"error.emptyPhrase" = "لا يمكن ترك نص الذكر فارغًا.";
+"error.intervalTooShort" = "الفاصل الزمني قصير جدًا (أقل من الحد الأدنى المسموح). زد المدة أو حجم الدفعة.";
+"error.targetBelowConfirmed" = "لا يمكن تقليل الهدف لأقل من العدد المُنجز بالفعل.";
+"error.activeSessionExists" = "يوجد ورد نشط حاليًا؛ يمكنك تعديله أو إنهاؤه قبل بدء ورد جديد.";
+"error.notificationsDenied" = "الإشعارات متوقفة في إعدادات النظام. فعّلها قبل بدء الورد.";
+"error.persistence" = "تعذّر حفظ التغييرات: %@";
+
+/* Active session diff & confirmation */
+"editActive.diffTitle" = "ملخص التغييرات";
+"editActive.noChanges" = "لم تقم بأي تعديل بعد.";
+"editActive.diffTotal" = "الإجمالي: %@ ← %@";
+"editActive.diffDuration" = "المدة: %@ ← %@";
+"editActive.diffBatch" = "الدفعة: %@ ← %@";
+"editActive.diffMode" = "الأسلوب: %@ ← %@";
+"editActive.diffPreserved" = "ستُحفظ جميع الأذكار المُنجزة (%@) ويُعاد توزيع المتبقي فقط.";
+"editActive.apply" = "تطبيق التغييرات";
+"editActive.confirmTitle" = "تأكيد تعديل الورد الحالي";
+"editActive.confirmMessage" = "ستُحفظ الأذكار المُنجزة كما هي، ويُعاد حساب موعد التذكير القادم وفق الخطة الجديدة.";
+"editActive.confirmApply" = "تطبيق";
+"editActive.appliedBanner" = "تم تحديث خطة الورد الحالي.";
+
+/* Actions */
+"action.start" = "ابدأ الورد";
+"action.savePreset" = "حفظ كقالب";
+"action.save" = "حفظ";
+"action.cancel" = "إلغاء";

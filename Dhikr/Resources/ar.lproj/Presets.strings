@@ -1,0 +1,64 @@
+/* Personal Presets & Daily Routine — Arabic */
+
+"presets.title" = "القوالب الشخصية";
+"presets.note" = "قوالب شخصية، وليست أذكار الصباح والمساء المأثورة";
+
+"preset.morning" = "ورد الصباح";
+"preset.work" = "ورد الشغل";
+"preset.evening" = "ورد المساء";
+
+"preset.caption.morning" = "الصباح";
+"preset.caption.work" = "الشغل";
+"preset.caption.evening" = "المساء";
+"preset.caption.custom" = "مخصص";
+
+"presets.recitations.unit" = "ذكر";
+"presets.recitations.label" = "%d ذكر";
+"presets.batch.info" = "%@ · %d في كل إشعار";
+"presets.batch.single" = "%@ · ذكر واحد";
+"presets.mode.single" = "مفرد";
+"presets.mode.grouped" = "مجمّع";
+"presets.mode.smartMix" = "توزيع متوازن";
+
+"presets.action.start" = "بدء الورد";
+"presets.action.edit" = "تعديل";
+"presets.action.duplicate" = "نسخ";
+"presets.action.delete" = "حذف";
+"presets.action.more" = "خيارات إضافية";
+
+"presets.activeSessionNotice" = "يوجد ورد مفتوح حالياً. أنهِ الورد الحالي أو أكمِله أولاً لبدء قالب جديد.";
+"presets.startDisabledHint" = "أنهِ الورد الحالي قبل بدء قالب جديد";
+
+"presets.new.caption" = "مخصص";
+"presets.new.title" = "قالب جديد";
+"presets.new.subtitle" = "صمّم وردك الخاص بالأذكار والمدة التي تناسبك";
+"presets.new.button" = "+ قالب جديد";
+
+"presets.delete.title" = "حذف القالب \"%@\"؟";
+"presets.delete.message" = "لن يؤثر حذف القالب على سجلك أو جلساتك السابقة.";
+"presets.delete.confirm" = "حذف القالب";
+"presets.delete.cancel" = "إلغاء";
+
+"presets.frequent.title" = "إشعارات متقاربة";
+"presets.frequent.message" = "ستصل الإشعارات في هذا القالب بوتيرة أسرع من دقيقتين. هل ترغب في البدء رغم ذلك؟";
+"presets.frequent.confirm" = "ابدأ على أي حال";
+"presets.frequent.cancel" = "إلغاء";
+
+"presets.error.title" = "تعذّر بدء القالب";
+"presets.error.ok" = "حسناً";
+"presets.error.sessionActive" = "يوجد ورد غير منتهٍ حالياً.";
+"presets.error.invalidPlan" = "يرجى مراجعة أهداف القالب ومدته قبل البدء.";
+"presets.error.generic" = "حدث خطأ غير متوقع أثناء البدء.";
+
+"presets.routine.title" = "الروتين اليومي";
+"presets.routine.toggle" = "تفعيل الروتين اليومي";
+"presets.routine.preset" = "القالب";
+"presets.routine.time" = "وقت البدء";
+"presets.routine.explain" = "مرة واحدة فقط في اليوم بالتوقيت المحلي. لا يستبدل ورداً نشطاً أبداً، ولا يعوّض الإشعارات الفائتة.";
+"presets.routine.noPresets" = "أضف قالباً أولاً لتفعيل الروتين اليومي.";
+
+"presets.duration.hours" = "%d ساعات";
+"presets.duration.hourOne" = "ساعة واحدة";
+"presets.duration.hourTwo" = "ساعتان";
+"presets.duration.hoursMinutes" = "%d س %d د";
+"presets.duration.minutes" = "%d دقيقة";
