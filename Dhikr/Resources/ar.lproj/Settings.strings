@@ -67,6 +67,9 @@
 "settings.quietHours.footnote" = "تتوقف الإشعارات ويُجمّد وقت الورد خلال هذه الفترة.";
 "settings.quietHours.sameTimeNote" = "اختر وقتًا مختلفًا للبداية والنهاية لتفعيل ساعات الهدوء.";
 
+"settings.reminderPopup" = "نافذة التذكير الثابتة";
+"settings.reminderPopup.footnote" = "تظهر تحت أيقونة شريط القوائم وتبقى حتى تختار «تم الذكر» أو التأجيل أو التخطي";
+
 "settings.reminderStyle" = "نمط التذكير";
 "settings.reminderStyle.native" = "إشعارات النظام الأصلية";
 "settings.reminderStyle.footnote" = "النوافذ العائمة المخصّصة غير متاحة في هذه النسخة لضمان احترام وضع التركيز وإعدادات النظام.";

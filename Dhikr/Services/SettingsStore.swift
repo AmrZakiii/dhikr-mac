@@ -26,6 +26,7 @@ final class SettingsStore: ObservableObject {
     @Published var quietEndMinutes: Int { didSet { set(quietEndMinutes, "quietEndMinutes") } }
     @Published var onboardingComplete: Bool { didSet { set(onboardingComplete, "onboardingComplete") } }
     @Published var doneShortcutEnabled: Bool { didSet { set(doneShortcutEnabled, "doneShortcutEnabled") } }
+    @Published var reminderPopupEnabled: Bool { didSet { set(reminderPopupEnabled, "reminderPopupEnabled") } }
     @Published var lastPlan: Plan? {
         didSet { defaults.set(lastPlan.flatMap { try? JSONEncoder().encode($0) }, forKey: prefix + "lastPlan") }
     }
@@ -47,6 +48,7 @@ final class SettingsStore: ObservableObject {
         quietEndMinutes = defaults.object(forKey: p + "quietEndMinutes") as? Int ?? 6 * 60
         onboardingComplete = defaults.object(forKey: p + "onboardingComplete") as? Bool ?? false
         doneShortcutEnabled = defaults.object(forKey: p + "doneShortcutEnabled") as? Bool ?? true
+        reminderPopupEnabled = defaults.object(forKey: p + "reminderPopupEnabled") as? Bool ?? true
         lastPlan = defaults.data(forKey: p + "lastPlan").flatMap { try? JSONDecoder().decode(Plan.self, from: $0) }
     }
 

@@ -67,6 +67,9 @@
 "settings.quietHours.footnote" = "Pauses reminders and freezes session time during these hours.";
 "settings.quietHours.sameTimeNote" = "Choose different start and end times for quiet hours to take effect.";
 
+"settings.reminderPopup" = "Persistent reminder popup";
+"settings.reminderPopup.footnote" = "Appears under the menu bar icon and stays until you choose Done, Snooze or Skip";
+
 "settings.reminderStyle" = "Reminder style";
 "settings.reminderStyle.native" = "Native notifications";
 "settings.reminderStyle.footnote" = "Custom floating reminders are not available in this version so system Focus and notification settings are always respected.";

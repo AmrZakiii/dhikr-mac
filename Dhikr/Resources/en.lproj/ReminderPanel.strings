@@ -1,0 +1,12 @@
+/* Persistent Reminder Panel — English */
+
+"panel.title" = "Dhikr";
+"panel.eyebrow" = "Time for Dhikr";
+"panel.progress.format" = "Session progress: %@ / %@";
+"panel.progress.a11y" = "Completed %@ of %@";
+"panel.done" = "Done";
+"panel.skip" = "Skip";
+"panel.a11y.reminder" = "Dhikr reminder: %@, %@";
+"panel.done.a11y" = "Mark reminder done";
+"panel.snooze.a11y" = "Snooze reminder: %@";
+"panel.skip.a11y" = "Skip this reminder";

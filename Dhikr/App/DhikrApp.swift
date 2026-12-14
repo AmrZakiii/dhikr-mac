@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 // OWNER: H3. Application entry point with MenuBarExtra(.window) and shared AppEnvironment from AppDelegate.
@@ -25,55 +26,93 @@ struct DhikrApp: App {
     }
 }
 
+@MainActor
+final class MenuBarTicker: ObservableObject {
+    @Published var tick = Date()
+
+    private var timer: Timer?
+    private var cancellable: AnyCancellable?
+    private let interval: TimeInterval
+
+    init(settings: SettingsStore, interval: TimeInterval) {
+        self.interval = interval
+        cancellable = settings.$displayMode
+            .removeDuplicates()
+            .sink { [weak self] mode in
+                self?.updateTimer(for: mode)
+            }
+    }
+
+    deinit {
+        timer?.invalidate()
+    }
+
+    private func updateTimer(for mode: MenuBarDisplay) {
+        if mode == .countdown {
+            guard timer == nil else { return }
+            let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.tick = Date()
+                }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        } else {
+            timer?.invalidate()
+            timer = nil
+        }
+    }
+}
+
+@MainActor
 private struct MenuBarLabelView: View {
     @ObservedObject var env: AppEnvironment
     @ObservedObject var coordinator: SessionCoordinator
     @ObservedObject var settings: SettingsStore
     @ObservedObject var notifications: NotificationService
+    @StateObject private var ticker: MenuBarTicker
 
-    var body: some View {
-        Group {
-            if settings.displayMode == .countdown, let nextDate = coordinator.nextReminderDate {
-                TimelineView(.periodic(from: Date(), by: countdownRefreshInterval)) { _ in
-                    labelContent(now: env.now(), nextReminderDate: nextDate)
-                }
-            } else {
-                labelContent(now: env.now(), nextReminderDate: coordinator.nextReminderDate)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityDescription)
+    init(
+        env: AppEnvironment,
+        coordinator: SessionCoordinator,
+        settings: SettingsStore,
+        notifications: NotificationService
+    ) {
+        self.env = env
+        self.coordinator = coordinator
+        self.settings = settings
+        self.notifications = notifications
+        _ticker = StateObject(
+            wrappedValue: MenuBarTicker(
+                settings: settings,
+                interval: Self.countdownRefreshInterval(for: env)
+            )
+        )
     }
 
-    private var countdownRefreshInterval: TimeInterval {
+    var body: some View {
+        let _ = ticker.tick
+        let now = env.now()
+        let text = modeText(now: now, nextReminderDate: coordinator.nextReminderDate)
+        let image = MenuBarLabelRenderer.render(
+            progress: sessionProgress,
+            paused: isPaused,
+            denied: notifications.authorization == .denied,
+            text: text
+        )
+
+        Image(nsImage: image)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityDescription(text: text))
+    }
+
+    private static func countdownRefreshInterval(for env: AppEnvironment) -> TimeInterval {
         #if DEBUG
         if env.isDemoMode && env.demoSpeed > 1.0 {
             return max(1.0, 30.0 / env.demoSpeed)
         }
         #endif
         return 30.0
-    }
-
-    @ViewBuilder
-    private func labelContent(now: Date, nextReminderDate: Date?) -> some View {
-        HStack(spacing: 4) {
-            Image(nsImage: iconImage)
-
-            if isPaused {
-                Image(systemName: "pause.fill")
-                    .font(.system(size: 8.5, weight: .bold))
-            }
-
-            if notifications.authorization == .denied {
-                Image(systemName: "exclamationmark.circle.fill")
-                    .font(.system(size: 9.5, weight: .semibold))
-            }
-
-            if let text = modeText(now: now, nextReminderDate: nextReminderDate) {
-                Text(text)
-                    .font(.system(size: 12, weight: .medium).monospacedDigit())
-            }
-        }
     }
 
     private var isPaused: Bool {
@@ -93,12 +132,6 @@ private struct MenuBarLabelView: View {
         case .ended, .timeExpired:
             return nil
         }
-    }
-
-    private var iconImage: NSImage {
-        let base = MenuBarIcon.image(progress: sessionProgress)
-        guard isPaused else { return base }
-        return Self.dimmedTemplateImage(from: base, alpha: 0.45)
     }
 
     private func modeText(now: Date, nextReminderDate: Date?) -> String? {
@@ -121,7 +154,7 @@ private struct MenuBarLabelView: View {
         }
     }
 
-    private var accessibilityDescription: String {
+    private func accessibilityDescription(text: String?) -> String {
         var parts = [L10n.t("app.name", "Common")]
         if isPaused {
             parts.append(L10n.t("menubar.status.paused", "Common"))
@@ -129,19 +162,9 @@ private struct MenuBarLabelView: View {
         if notifications.authorization == .denied {
             parts.append(L10n.t("menubar.status.notifications_denied", "Common"))
         }
-        if let text = modeText(now: env.now(), nextReminderDate: coordinator.nextReminderDate) {
+        if let text {
             parts.append(text)
         }
         return parts.joined(separator: ", ")
-    }
-
-    private static func dimmedTemplateImage(from source: NSImage, alpha: CGFloat) -> NSImage {
-        let size = source.size
-        let image = NSImage(size: size, flipped: false) { rect in
-            source.draw(in: rect, from: NSRect(origin: .zero, size: size), operation: .sourceOver, fraction: alpha)
-            return true
-        }
-        image.isTemplate = true
-        return image
     }
 }

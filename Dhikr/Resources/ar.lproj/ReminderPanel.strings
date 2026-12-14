@@ -1,0 +1,12 @@
+/* Persistent Reminder Panel — Arabic */
+
+"panel.title" = "ذِكْر";
+"panel.eyebrow" = "حان وقت الذكر";
+"panel.progress.format" = "تقدّم الورد: %@ / %@";
+"panel.progress.a11y" = "تم إتمام %@ من أصل %@";
+"panel.done" = "تم الذكر";
+"panel.skip" = "تخطي";
+"panel.a11y.reminder" = "تذكير بالذكر: %@، %@";
+"panel.done.a11y" = "تم الذكر";
+"panel.snooze.a11y" = "تأجيل التذكير: %@";
+"panel.skip.a11y" = "تخطي هذا التذكير";

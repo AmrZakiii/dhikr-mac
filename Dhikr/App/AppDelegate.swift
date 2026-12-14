@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let activityMonitor: ActivityMonitor
     private let wakeTimer: WakeTimer
+    private var reminderPanelController: ReminderPanelController?
     private var cancellables: Set<AnyCancellable> = []
     private var activeAppObserver: NSObjectProtocol?
     private var didPrepareForQuit = false
@@ -116,6 +117,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeAppActivation()
         wireSettingsObservers()
 
+        let panelController = ReminderPanelController(env: env)
+        panelController.start()
+        reminderPanelController = panelController
+
         if !env.settings.onboardingComplete {
             WindowManager.show(.onboarding)
         }
@@ -131,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        reminderPanelController?.stop()
         activityMonitor.stop()
         wakeTimer.stop()
         if let activeAppObserver {

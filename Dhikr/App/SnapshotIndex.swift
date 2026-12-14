@@ -5,5 +5,6 @@ import SwiftUI
 @MainActor func registerAllSnapshots() {
     registerMenuBarSnapshots()
     registerMainWindowSnapshots()
+    registerReminderPanelSnapshots()
 }
 #endif

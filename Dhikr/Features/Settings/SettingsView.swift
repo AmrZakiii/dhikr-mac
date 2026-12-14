@@ -380,6 +380,23 @@ struct SettingsView: View {
 
             rowDivider
 
+            // Persistent reminder popup
+            settingsRow(
+                title: L10n.t("settings.reminderPopup", "Settings"),
+                subtitle: L10n.t("settings.reminderPopup.footnote", "Settings")
+            ) {
+                Toggle(
+                    L10n.t("settings.reminderPopup", "Settings"),
+                    isOn: $settings.reminderPopupEnabled
+                )
+                .toggleStyle(DhikrSwitchToggleStyle())
+                .labelsHidden()
+                .accessibilityLabel(L10n.t("settings.reminderPopup", "Settings"))
+                .accessibilityHint(L10n.t("settings.reminderPopup.footnote", "Settings"))
+            }
+
+            rowDivider
+
             // Reminder style (informational only)
             settingsRow(
                 title: L10n.t("settings.reminderStyle", "Settings"),

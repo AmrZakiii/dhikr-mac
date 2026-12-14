@@ -96,6 +96,7 @@ Hours at a desk pass quickly, and it is easy to go a whole workday without pausi
 - **Three scheduling modes:** **Smart Mix** (deterministic round-robin rotation across enabled phrases), **Grouped** (completes one phrase at a time in order), and **Single** (one recitation per reminder).
 
 **Reminders & Confirmation**
+- **Persistent reminder popup (new in 1.1):** Each reminder drops down from the menu-bar icon as a small card and stays on screen — across Spaces and full-screen apps, without stealing focus — until you choose **Done**, **Snooze** or **Skip**. Toggle it in Settings → Reminders.
 - **Native macOS notifications:** Delivered through `UNUserNotificationCenter` with **Done** (`تم الذكر`) and **Snooze** (`5 / 15 / 30 min`) actions, optional silent mode, and at most one live reminder at a time (no notification queue storms).
 - **Always-reachable pending card + `⌘↩`:** Due reminders remain accessible in the menu-bar popover with Done, Snooze, and Skip actions and a toggleable local **`⌘↩`** Done shortcut — so dismissing a banner never hides your reminder.
 - **Manual counter:** Log recitations manually during an active or paused session (automatically adjusting or reissuing overlapping pending reminders to prevent double credit) or standalone outside any session.
@@ -116,7 +117,7 @@ Hours at a desk pass quickly, and it is easy to go a whole workday without pausi
 
 ### From GitHub Releases (recommended)
 
-1. Download **`Dhikr-1.0.0.zip`** (universal macOS binary: Apple silicon + Intel, requires **macOS 14.0+**) from the [GitHub Releases](https://github.com/AmrZakiii/dhikr-mac/releases) page.
+1. Download **`Dhikr-1.1.0.zip`** (universal macOS binary: Apple silicon + Intel, requires **macOS 14.0+**) from the [GitHub Releases](https://github.com/AmrZakiii/dhikr-mac/releases) page.
 2. Unzip the archive and move **`Dhikr.app`** into `/Applications` (recommended if you enable **Launch at Login**) or `~/Applications`.
 3. Launch `Dhikr.app` and allow notifications when prompted during onboarding so reminders can be delivered.
 
@@ -225,7 +226,7 @@ flowchart LR
 - **Active-time duration budget:** Tracks active elapsed time via `remainingActiveSeconds` and a `lastActiveAt` anchor (clock rollbacks clamp to `0`).
 - **Cadence floors & final grace:** Default minimum interval is `120 s` (and minimum pending window); accepting a frequent plan lowers the floor to `15 s`. A pending final batch receives a `5 min` (`300 s`) grace window before the session closes as `timeExpired`.
 - **Composable pause reasons & recovery:** Pause reasons are stored as `Set<PauseReason>` (`manual`, `sleep`, `inactive`, `quietHours`, `permissionDenied`, `launchRecovery`). Crash or quit restores active sessions paused at `min(now, lastHeartbeat ?? now)` and purges orphan OS notifications via `reconcile(liveRequestIds:)`.
-- **Native notifications only in v1:** macOS offers no general public API to observe system Focus state; native `UNUserNotificationCenter` delivery respects Focus safely.
+- **Notifications + persistent popup:** Native `UNUserNotificationCenter` delivery (sound, Notification Center, Focus-aware) is paired with an optional non-activating floating panel (v1.1) that stays until the reminder is answered. Note: the popup is shown even during Focus, because macOS offers no public API to read Focus state; turn it off in Settings if you prefer banners only.
 - **Repository boundary (`JSONFileRepository`):** Atomic `StoreFile` (`schemaVersion: 1`) at `~/Library/Application Support/Dhikr/store.json` with corruption quarantine (`store.corrupt-<timestamp>.json`). Isolating persistence behind `DhikrRepository` enables adding a `SwiftDataRepository` later without changing domain or UI code.
 - **Menu-bar UI & windowing:** SwiftUI `MenuBarExtra(.window)` for the popover and an AppKit `WindowManager` (`NSWindow` + `NSHostingController`) for Onboarding and Main windows so activation works reliably from an `LSUIElement` accessory app.
 
@@ -238,6 +239,7 @@ flowchart LR
 │   ├── CONTRACT.md                      # Module ownership, engine semantics, and coordinator API
 │   ├── QA_CHECKLIST.md                  # Manual macOS verification checklist
 │   ├── RELEASE_NOTES_v1.0.0.md          # v1.0.0 release notes
+│   ├── RELEASE_NOTES_v1.1.0.md          # v1.1.0 release notes
 │   ├── design/DHIKR_Design.pdf          # Visual design reference
 │   ├── development/                     # Implementation plan & kickoff notes
 │   └── screenshots/                     # App renders used in documentation
@@ -298,7 +300,7 @@ These are ideas for future releases — **contributions and thoughtful proposals
 - [ ] Developer ID signed & notarized builds + Homebrew Cask
 - [ ] Verified morning/evening adhkar library with authentic primary sources (scholar-reviewed)
 - [ ] More languages (Urdu, Turkish, Indonesian, Malay, French, Bahasa, and others)
-- [ ] Optional floating reminder panel (only if system Focus compliance can be ensured reliably)
+- [x] Persistent floating reminder panel (v1.1)
 - [ ] macOS Widgets and Shortcuts integration
 - [ ] Opt-in iCloud sync
 
@@ -334,7 +336,7 @@ Contributions of all kinds are welcome — code, translations, accessibility imp
 
 ### التحميل والتثبيت
 
-1. حمّل ملف **`Dhikr-1.0.0.zip`** من صفحة [الإصدارات على GitHub](https://github.com/AmrZakiii/dhikr-mac/releases) (يعمل على **macOS 14.0 فأحدث**، نسخة شاملة لـ Apple silicon وIntel).
+1. حمّل ملف **`Dhikr-1.1.0.zip`** من صفحة [الإصدارات على GitHub](https://github.com/AmrZakiii/dhikr-mac/releases) (يعمل على **macOS 14.0 فأحدث**، نسخة شاملة لـ Apple silicon وIntel).
 2. فكّ الضغط وانقل **`Dhikr.app`** إلى مجلد **التطبيقات (`/Applications`)**.
 3. **ملاحظة عند التشغيل الأول:** التطبيق موقّع محليًا (ad-hoc) ولم يُوثّق بعد بشهادة Apple Developer ID، لذا قد يعرض macOS Gatekeeper تنبيهًا في المرة الأولى. انقر بزر الفأرة الأيمن على **`Dhikr.app`** ثم اختر **فتح (Open)**، أو اسمح له من **إعدادات النظام ← الخصوصية والأمن ← فتح على أي حال**.
 4. اسمح بالإشعارات عند الطلب لتصلك التذكيرات.
