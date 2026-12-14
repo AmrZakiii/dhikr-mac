@@ -148,6 +148,9 @@ public final class SessionCoordinator: ObservableObject {
     }
 
     /// Resets in-memory coordinator state after `repository.deleteAllData()`, canceling any live reminder.
+    /// Clears the last surfaced error (UI dismiss).
+    public func clearError() { lastError = nil }
+
     public func resetAfterDataDeletion() {
         if let reminder = state?.reminder, reminder.state.isLive {
             notifier.cancel(requestIds: [reminder.notificationRequestId])
