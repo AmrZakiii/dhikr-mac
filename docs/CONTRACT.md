@@ -6,15 +6,15 @@ This file fixes the module layout, APIs and exact semantics so parallel workers 
 ## Layout and file ownership
 
 ```
-Dhikr.xcodeproj               lead only (folder-synchronized groups; never edit by hand)
-DhikrCore/                    framework target, macOS 14, Foundation + SwiftData only (no SwiftUI/AppKit/UserNotifications)
+scripts/build-app.sh          lead only (swiftc build + .app bundle; no Xcode available)
+DhikrCore/                    Foundation ONLY (no SwiftUI/AppKit/UserNotifications/SwiftData) — compiled with the app
   Domain/Models.swift         lead only (contract types)
   Domain/PlanMath.swift       worker H1
   Domain/Scheduler.swift      worker H1  (pure batch selection)
   Domain/SessionEngine.swift  worker H1  (pure state machine)
-  Persistence/…               worker H2
+  Persistence/JSONFileRepository.swift   worker H2 (Codable snapshot, atomic writes)
   Coordinator/…               worker H2
-DhikrCoreTests/               XCTest, no host app
+DhikrCoreTests/               XCTest sources (run via scripts/run-tests.sh shim; later xcodebuild)
   Domain*Tests.swift          worker H1
   Coordinator*/Persistence*   worker H2
 Dhikr/                        app target (SwiftUI + AppKit), LSUIElement
@@ -117,3 +117,67 @@ with counts 5,5,2 then 5,2 in grouped order, total 19.
 
 ## PlanError
 `noPositiveTarget, negativeTarget, invalidDuration, invalidBatchSize, emptyPhrase, intervalTooShort, targetBelowConfirmed(UUID)`.
+
+---------------------------------------------------------------------------------------------------
+## Coordinator layer (DhikrCore/Coordinator, Foundation only, synchronous, @MainActor)
+
+All protocols synchronous so the coordinator is trivially testable with fakes; real adapters hop to async internally.
+
+```swift
+public protocol Clock { func now() -> Date }                       // SystemClock: Date()
+public protocol NotificationScheduling: AnyObject {
+    func schedule(_ reminder: Reminder, silent: Bool)               // fire at reminder.dueAt (immediately if past)
+    func cancel(requestIds: [String])                               // remove pending AND delivered
+}
+public protocol WakeScheduling: AnyObject { func scheduleWake(at date: Date?) } // nil = cancel; app calls coordinator.handleWake()
+public protocol DhikrRepository: AnyObject {
+    func loadCurrentState() throws -> EngineState?                  // most recently started session (any state)
+    func save(_ state: EngineState) throws                          // atomic upsert of session+targets+reminder+events
+    func appendStandaloneEvent(_ event: CompletionEvent) throws     // manual entry outside a session
+    func allEvents() throws -> [CompletionEvent]                    // for stats (small data; fine for v1)
+    func sessionHistory(limit: Int) throws -> [EngineState]         // newest first
+    func loadPhrases() throws -> [Phrase];  func savePhrases(_ p: [Phrase]) throws
+    func loadPresets() throws -> [Preset];  func savePreset(_ p: Preset) throws;  func deletePreset(id: UUID) throws
+    func loadRoutine() throws -> Routine?;  func saveRoutine(_ r: Routine?) throws
+    func deleteAllData() throws                                     // history + sessions (keeps phrases/presets)
+}
+public struct CoordinatorSettings { var silent: Bool; var snoozeMinutes: Int; var autoPause: Bool;
+                                    var quietHours: QuietHours? }   // provided via closure, read at use time
+```
+
+`@MainActor public final class SessionCoordinator: ObservableObject`
+- `@Published private(set) var state: EngineState?`, `@Published private(set) var lastError: CoordinatorError?`
+- `init(engine:repository:notifier:wake:clock:settings: @escaping () -> CoordinatorSettings, heartbeatStore: HeartbeatStore)`
+  (`HeartbeatStore` protocol: `var lastHeartbeat: Date? {get set}`, `var cleanShutdown: Bool {get set}`).
+- Every mutating action: copy state → engine action → `try repository.save(copy)`; on throw: keep old state,
+  set lastError, apply NO effects, return false. On success: publish, apply effects (schedule uses settings().silent),
+  heartbeat = now, reschedule wake at `min(engine.nextWakeDate, now + 60)` while active (heartbeat cadence), nil otherwise.
+- `launch()`: load state. If session active ⇒ `pause(.launchRecovery)` anchored at `min(now, lastHeartbeat ?? now)`
+  (crash or quit — user must Resume; never assume they were active). Cancel every notification request id except
+  none (session is now paused) — app adapter additionally purges orphans (`reconcile(liveRequestIds:)` cancels any
+  id not equal to the live reminder's requestId). Then apply quiet hours and advance.
+- `start(plan:presetId:allowFrequent:) throws` (refuses if a non-finished session exists ⇒ `.sessionAlreadyActive`).
+- `confirm(requestId:)`, `snooze(requestId:minutes:)` (minutes nil ⇒ settings().snoozeMinutes),
+  `confirmCurrent()`, `snoozeCurrent()`, `skipCurrent()` — parse requestId with `Reminder.parse`.
+- `logManual(targetId:count:) -> Int` (credited), `logStandalone(phrase:count:)` (no session or finished session).
+- `pauseByUser()` ⇒ pause(.manual). `resumeByUser(notificationsAuthorized: Bool)` removes
+  [.manual, .launchRecovery] plus .permissionDenied if authorized. System hooks: `systemWillSleep()`, `systemDidWake()`,
+  `sessionResignedActive()`, `sessionBecameActive()` (only when settings().autoPause), `notificationAuthorizationChanged(_:)`
+  (false ⇒ pause(.permissionDenied); true never auto-resumes).
+- `end()`, `extend(bySeconds:)`, `editPlan(...)` (forwards to engine), `handleWake()` (advance + quiet hours + heartbeat),
+  `prepareForQuit()` (pause(.launchRecovery) at now, cleanShutdown = true, cancel live notification).
+- `nextReminderDate`, `isOnTrack` convenience getters.
+
+### Pure helpers (DhikrCore/Coordinator)
+- `public struct QuietHours: Codable, Equatable { startMinutes: Int; endMinutes: Int }` with
+  `contains(_ date:, calendar:) -> Bool` (wraps midnight when start > end; start == end ⇒ never) and
+  `nextBoundary(after:calendar:) -> Date`. Coordinator: inside ⇒ pause(.quietHours), outside ⇒ resume([.quietHours]);
+  wake also scheduled at next boundary.
+- `public enum RoutineDecision: Equatable { case none, startNow(dateKey: String), offer(dateKey: String) }`;
+  `RoutineEvaluator.evaluate(routine:, now:, calendar:, hasUnfinishedSession: Bool, startWindow: TimeInterval = 120)`:
+  disabled or already ran today (lastRunLocalDateKey == today key) or before today's start ⇒ none; unfinished session
+  exists ⇒ offer(…) only as a non-intrusive notice (never replace); within startWindow after start ⇒ startNow; later
+  same day ⇒ offer. Date key "yyyy-MM-dd" in `calendar` (its timeZone). DST-safe via Calendar, never 24h arithmetic.
+- `public struct HistoryStats` built by `HistoryStats.compute(events:, now:, calendar:)`: `today`, `last7: [(day: Date, total: Int)]`
+  oldest→today (zeros included), `week` (sum of last7), `lifetime`. Day of an event = its createdAt in the calendar
+  of its own `timezoneId` (fallback calendar.timeZone). Counts only events (reversals subtract).
