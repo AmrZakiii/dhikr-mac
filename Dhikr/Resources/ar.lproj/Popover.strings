@@ -20,7 +20,7 @@
 "banner.routine.dismiss" = "حسنًا";
 
 "banner.recovery.title" = "تمت استعادة الورد متوقفًا مؤقتًا";
-"banner.recovery.body" = "استأنف الورد عندما تكون مستعدًا للمتابعة.";
+"banner.recovery.body" = "اضغط «استئناف» بالأعلى لمتابعة الورد.";
 
 "banner.error.title" = "تعذّر حفظ البيانات";
 "banner.error.actionTitle" = "تعذّر تنفيذ الإجراء";

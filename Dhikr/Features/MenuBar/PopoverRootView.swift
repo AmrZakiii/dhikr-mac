@@ -93,6 +93,12 @@ private struct PopoverContentView: View {
                 .padding(.top, DS.Spacing.lg)
                 .padding(.bottom, DS.Spacing.md)
 
+            if hasUnfinishedSession, let state = coordinator.state, state.session.state == .paused {
+                pinnedResumeBar(state)
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.bottom, DS.Spacing.md)
+            }
+
             AdaptiveScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
                     if showHelp {
@@ -203,6 +209,56 @@ private struct PopoverContentView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.t("header.settings", "Popover"))
         }
+    }
+
+    // MARK: - Pinned Resume Bar
+
+    private func pinnedResumeBar(_ state: EngineState) -> some View {
+        let resumeBlockedByPermission = state.session.pauseReasons.contains(.permissionDenied)
+            && !isNotificationsAuthorized
+        let reasonText = primaryPauseReason(in: state.session.pauseReasons)
+            .map(UIFormat.pauseReasonLabel)
+            ?? L10n.t("state.paused", "Popover")
+        let resumeTitle = L10n.t("active.resume", "Popover")
+
+        return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            HStack(spacing: 6) {
+                StatusDot(color: DS.warning, size: 6)
+                Text(reasonText)
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.secondaryText)
+                    .lineLimit(1)
+            }
+
+            Button {
+                clearLocalError()
+                coordinator.resumeByUser(notificationsAuthorized: isNotificationsAuthorized)
+            } label: {
+                HStack(spacing: DS.Spacing.xs) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 12))
+                    Text(resumeTitle)
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+            .disabled(resumeBlockedByPermission)
+            .accessibilityLabel(resumeTitle)
+
+            if resumeBlockedByPermission {
+                Text(L10n.t("active.resume.disabledHint", "Popover"))
+                    .font(DS.Font.meta)
+                    .foregroundStyle(DS.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
+            }
+        }
+    }
+
+    private func primaryPauseReason(in reasons: Set<PauseReason>) -> PauseReason? {
+        let order: [PauseReason] = [.permissionDenied, .launchRecovery, .manual, .quietHours, .sleep, .inactive]
+        return order.first { reasons.contains($0) }
     }
 
     // MARK: - Banners
@@ -745,9 +801,6 @@ private struct PopoverContentView: View {
     private func activeOrPausedSection(_ state: EngineState) -> some View {
         let isPaused = state.session.state == .paused
         let remainingBatches = coordinator.engine.remainingBatches(in: state)
-        let resumeBlockedByPermission = isPaused
-            && state.session.pauseReasons.contains(.permissionDenied)
-            && !isNotificationsAuthorized
 
         return VStack(alignment: .leading, spacing: DS.Spacing.md) {
             if liveActionableReminder == nil {
@@ -755,28 +808,7 @@ private struct PopoverContentView: View {
             }
 
             VStack(spacing: DS.Spacing.sm) {
-                if isPaused {
-                    Button {
-                        clearLocalError()
-                        coordinator.resumeByUser(notificationsAuthorized: isNotificationsAuthorized)
-                    } label: {
-                        HStack(spacing: DS.Spacing.xs) {
-                            Image(systemName: "play.fill")
-                                .font(.system(size: 12))
-                            Text(L10n.t("active.resume", "Popover"))
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    .disabled(resumeBlockedByPermission)
-
-                    if resumeBlockedByPermission {
-                        Text(L10n.t("active.resume.disabledHint", "Popover"))
-                            .font(DS.Font.meta)
-                            .foregroundStyle(DS.secondaryText)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                } else {
+                if !isPaused {
                     Button {
                         clearLocalError()
                         coordinator.pauseByUser()

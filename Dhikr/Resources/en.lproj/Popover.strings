@@ -20,7 +20,7 @@
 "banner.routine.dismiss" = "Dismiss";
 
 "banner.recovery.title" = "Session restored paused";
-"banner.recovery.body" = "Resume when you are ready to continue.";
+"banner.recovery.body" = "Press Resume above to continue your session.";
 
 "banner.error.title" = "Could not save changes";
 "banner.error.actionTitle" = "Could not complete action";

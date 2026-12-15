@@ -87,6 +87,18 @@ private func makePendingPopoverEnv(lang: AppLanguage) -> AppEnvironment {
         AnyView(PopoverRootView())
     }
 
+    // 4b. Popover — Paused (launch recovery + notification permission banner)
+    SnapshotRegistry.add("popover-recovery", size: CGSize(width: 360, height: 620), setup: { env in
+        env.notifications.authorization = .notDetermined
+        try? env.coordinator.start(plan: env.defaultPlan(), allowFrequent: false)
+        if let first = env.coordinator.state?.session.targets.first {
+            env.coordinator.logManual(targetId: first.id, count: 50)
+        }
+        env.coordinator.prepareForQuit()
+    }) { _ in
+        AnyView(PopoverRootView())
+    }
+
     // 5. Popover — Completed
     SnapshotRegistry.add("popover-completed", size: CGSize(width: 360, height: 520), setup: { env in
         env.notifications.authorization = .authorized
