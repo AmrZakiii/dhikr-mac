@@ -2,6 +2,9 @@ import AppKit
 import Combine
 import Foundation
 import UserNotifications
+#if DEBUG
+import SwiftUI
+#endif
 
 // OWNER: H3. NSApplicationDelegate wiring coordinator lifecycle, notifications, monitor, wake timer, and settings sinks.
 @MainActor
@@ -14,6 +17,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables: Set<AnyCancellable> = []
     private var activeAppObserver: NSObjectProtocol?
     private var didPrepareForQuit = false
+    #if DEBUG
+    private var debugPopoverHostingView: NSHostingView<RootEnvironmentContainer<PopoverRootView>>?
+    #endif
 
     override init() {
         let settings = SettingsStore()
@@ -124,6 +130,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !env.settings.onboardingComplete {
             WindowManager.show(.onboarding)
         }
+
+        #if DEBUG
+        scheduleDebugPopoverFitIfNeeded()
+        #endif
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -242,4 +252,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         didPrepareForQuit = true
         env.coordinator.prepareForQuit()
     }
+
+    #if DEBUG
+    private func scheduleDebugPopoverFitIfNeeded() {
+        guard ProcessInfo.processInfo.environment["DHIKR_DEBUG_POPOVER_FIT"] != nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+            guard let self else { return }
+            let rootView = RootEnvironmentContainer(env: self.env, settings: self.env.settings) {
+                PopoverRootView()
+            }
+            let hostingView = NSHostingView(rootView: rootView)
+            self.debugPopoverHostingView = hostingView
+            hostingView.setFrameSize(hostingView.fittingSize)
+            hostingView.layoutSubtreeIfNeeded()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                guard let hostingView = self?.debugPopoverHostingView else { return }
+                hostingView.layoutSubtreeIfNeeded()
+                let size = hostingView.fittingSize
+                let line = String(format: "POPOVER_FIT width=%.1f height=%.1f", size.width, size.height)
+                print(line)
+                fflush(stdout)
+                NSLog("%@", line)
+                self?.debugPopoverHostingView = nil
+            }
+        }
+    }
+    #endif
 }

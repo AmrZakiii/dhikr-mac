@@ -117,7 +117,7 @@ Hours at a desk pass quickly, and it is easy to go a whole workday without pausi
 
 ### From GitHub Releases (recommended)
 
-1. Download **`Dhikr-1.1.2.zip`** (universal macOS binary: Apple silicon + Intel, requires **macOS 14.0+**) from the [GitHub Releases](https://github.com/AmrZakiii/dhikr-mac/releases) page.
+1. Download **`Dhikr-1.1.3.zip`** (universal macOS binary: Apple silicon + Intel, requires **macOS 14.0+**) from the [GitHub Releases](https://github.com/AmrZakiii/dhikr-mac/releases) page.
 2. Unzip the archive and move **`Dhikr.app`** into `/Applications` (recommended if you enable **Launch at Login**) or `~/Applications`.
 3. Launch `Dhikr.app` and allow notifications when prompted during onboarding so reminders can be delivered.
 
@@ -242,6 +242,7 @@ flowchart LR
 │   ├── RELEASE_NOTES_v1.1.0.md          # v1.1.0 release notes
 │   ├── RELEASE_NOTES_v1.1.1.md          # v1.1.1 release notes
 │   ├── RELEASE_NOTES_v1.1.2.md          # v1.1.2 release notes
+│   ├── RELEASE_NOTES_v1.1.3.md          # v1.1.3 release notes
 │   ├── design/DHIKR_Design.pdf          # Visual design reference
 │   ├── development/                     # Implementation plan & kickoff notes
 │   └── screenshots/                     # App renders used in documentation
@@ -338,7 +339,7 @@ Contributions of all kinds are welcome — code, translations, accessibility imp
 
 ### التحميل والتثبيت
 
-1. حمّل ملف **`Dhikr-1.1.2.zip`** من صفحة [الإصدارات على GitHub](https://github.com/AmrZakiii/dhikr-mac/releases) (يعمل على **macOS 14.0 فأحدث**، نسخة شاملة لـ Apple silicon وIntel).
+1. حمّل ملف **`Dhikr-1.1.3.zip`** من صفحة [الإصدارات على GitHub](https://github.com/AmrZakiii/dhikr-mac/releases) (يعمل على **macOS 14.0 فأحدث**، نسخة شاملة لـ Apple silicon وIntel).
 2. فكّ الضغط وانقل **`Dhikr.app`** إلى مجلد **التطبيقات (`/Applications`)**.
 3. **ملاحظة عند التشغيل الأول:** التطبيق موقّع محليًا (ad-hoc) ولم يُوثّق بعد بشهادة Apple Developer ID، لذا قد يعرض macOS Gatekeeper تنبيهًا في المرة الأولى. انقر بزر الفأرة الأيمن على **`Dhikr.app`** ثم اختر **فتح (Open)**، أو اسمح له من **إعدادات النظام ← الخصوصية والأمن ← فتح على أي حال**.
 4. اسمح بالإشعارات عند الطلب لتصلك التذكيرات.

@@ -142,14 +142,30 @@ enum UIFormat {
     }
 }
 
+private struct ScrollContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 /// Uses native `ScrollView` in the live app and a top-aligned clipped container in `#if SNAPSHOT`
 /// because macOS SwiftUI `ImageRenderer` renders `NSScrollView`-backed `ScrollView` blank.
 struct AdaptiveScrollView<Content: View>: View {
     let showsIndicators: Bool
+    let maxHeight: CGFloat?
     let content: Content
 
-    init(showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
+    @State private var measuredHeight: CGFloat = 0
+
+    init(
+        showsIndicators: Bool = true,
+        maxHeight: CGFloat? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
         self.showsIndicators = showsIndicators
+        self.maxHeight = maxHeight
         self.content = content()
     }
 
@@ -164,7 +180,39 @@ struct AdaptiveScrollView<Content: View>: View {
         #else
         ScrollView(.vertical, showsIndicators: showsIndicators) {
             content
+                .fixedSize(horizontal: false, vertical: true)
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear
+                            .preference(key: ScrollContentHeightKey.self, value: proxy.size.height)
+                    }
+                )
+        }
+        .scrollDisabled(isScrollDisabled)
+        .frame(height: resolvedFixedHeight, alignment: .top)
+        .frame(idealHeight: resolvedIdealHeight, maxHeight: maxHeight)
+        .onPreferenceChange(ScrollContentHeightKey.self) { height in
+            if height > 0, abs(measuredHeight - height) > 0.5 {
+                measuredHeight = height
+            }
         }
         #endif
     }
+
+    #if !SNAPSHOT
+    private var resolvedFixedHeight: CGFloat? {
+        guard let maxHeight, measuredHeight > 0 else { return nil }
+        return min(measuredHeight, maxHeight)
+    }
+
+    private var resolvedIdealHeight: CGFloat? {
+        guard maxHeight == nil, measuredHeight > 0 else { return nil }
+        return measuredHeight
+    }
+
+    private var isScrollDisabled: Bool {
+        guard let maxHeight, measuredHeight > 0 else { return false }
+        return measuredHeight <= maxHeight
+    }
+    #endif
 }

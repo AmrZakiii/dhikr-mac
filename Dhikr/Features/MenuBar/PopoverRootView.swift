@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Root content of the macOS MenuBarExtra popover (width 360, adaptive height up to ~620 with scroll).
@@ -99,7 +100,10 @@ private struct PopoverContentView: View {
                     .padding(.bottom, DS.Spacing.md)
             }
 
-            AdaptiveScrollView(showsIndicators: false) {
+            AdaptiveScrollView(
+                showsIndicators: false,
+                maxHeight: max(320, (NSScreen.main?.visibleFrame.height ?? 800) - 220)
+            ) {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
                     if showHelp {
                         helpSectionCard
@@ -131,7 +135,6 @@ private struct PopoverContentView: View {
                 .padding(.horizontal, DS.Spacing.lg)
                 .padding(.bottom, DS.Spacing.md)
             }
-            .frame(maxHeight: 520)
 
             Rectangle()
                 .fill(DS.dividerColor(for: contrast))
